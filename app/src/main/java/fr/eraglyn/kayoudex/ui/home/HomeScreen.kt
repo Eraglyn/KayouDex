@@ -1,0 +1,266 @@
+package fr.eraglyn.kayoudex.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import fr.eraglyn.kayoudex.domain.KayouRepository
+import fr.eraglyn.kayoudex.domain.Mineral
+
+@Composable
+fun HomeRoute(
+    repo: KayouRepository,
+    onOpenSettings: () -> Unit,
+    onOpenMineralDetail: (Long) -> Unit
+) {
+    val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repo))
+    val state by vm.uiState.collectAsState()
+
+    HomeScreen(
+        state = state,
+        onOpenSettings = onOpenSettings,
+        onOpenMineralDetail = onOpenMineralDetail,
+        onToggleDeleteMode = vm::toggleDeleteMode,
+        onToggleSelection = vm::toggleSelection,
+        onDeleteSelected = vm::deleteSelectedMinerals,
+        onDeleteAll = vm::deleteAllMinerals,
+        onDismissError = vm::clearError
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    state: HomeUiState,
+    onOpenSettings: () -> Unit,
+    onOpenMineralDetail: (Long) -> Unit,
+    onToggleDeleteMode: () -> Unit,
+    onToggleSelection: (Long) -> Unit,
+    onDeleteSelected: () -> Unit,
+    onDeleteAll: () -> Unit,
+    onDismissError: () -> Unit
+) {
+    var showDeleteAllDialog by remember { mutableStateOf(false) }
+
+    // état accordéon par famille
+    val expandedFamilies = remember { mutableStateMapOf<String, Boolean>() }
+
+    state.error?.let { msg ->
+        AlertDialog(
+            onDismissRequest = onDismissError,
+            title = { Text("Erreur") },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = onDismissError) { Text("OK") } }
+        )
+    }
+
+    if (showDeleteAllDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAllDialog = false },
+            title = { Text("Confirmer la suppression") },
+            text = { Text("Supprimer tous les minéraux ?") },
+            confirmButton = {
+                Button(onClick = {
+                    onDeleteAll()
+                    showDeleteAllDialog = false
+                }) { Text("Supprimer") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAllDialog = false }) { Text("Annuler") }
+            }
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "KayouDex",
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+                    )
+                },
+                actions = {
+                    IconButton(onClick = onToggleDeleteMode) {
+                        Icon(Icons.Default.Delete, contentDescription = "Mode suppression")
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "Paramètres")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+        }
+    ) { inner ->
+        Column(
+            modifier = Modifier
+                .padding(inner)
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
+            Text("Minéraux: ${state.totalCount}", style = MaterialTheme.typography.titleMedium)
+            Text("Collectés: ${state.collectedCount}", style = MaterialTheme.typography.bodyMedium)
+            Text("Familles: ${state.families.size}", style = MaterialTheme.typography.bodyMedium)
+
+            if (state.isDeleteMode) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onDeleteSelected,
+                        enabled = state.selectedForDeletion.isNotEmpty(),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Supprimer sélection")
+                    }
+                    Button(
+                        onClick = { showDeleteAllDialog = true },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Tout supprimer")
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            if (state.isLoading) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Chargement...")
+                }
+            } else if (state.minerals.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Aucun minéral")
+                }
+            } else {
+                val grouped = state.minerals.groupBy { it.familyName }
+
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    grouped.forEach { (family, familyMinerals) ->
+                        item(key = "header_$family") {
+                            val expanded = expandedFamilies[family] ?: true
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        expandedFamilies[family] = !expanded
+                                    }
+                                    .padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = family,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    imageVector = if (expanded) {
+                                        Icons.Default.KeyboardArrowDown
+                                    } else {
+                                        Icons.Default.KeyboardArrowRight
+                                    },
+                                    contentDescription = null
+                                )
+                            }
+                        }
+
+                        val expanded = expandedFamilies[family] ?: true
+                        if (expanded) {
+                            items(
+                                items = familyMinerals,
+                                key = { it.id }
+                            ) { mineral ->
+                                MineralRow(
+                                    mineral = mineral,
+                                    isDeleteMode = state.isDeleteMode,
+                                    selected = state.selectedForDeletion.contains(mineral.id),
+                                    onClick = {
+                                        if (state.isDeleteMode) {
+                                            onToggleSelection(mineral.id)
+                                        } else {
+                                            onOpenMineralDetail(mineral.id)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MineralRow(
+    mineral: Mineral,
+    isDeleteMode: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDeleteMode && selected) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
+        )
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(mineral.name, style = MaterialTheme.typography.titleMedium)
+            Text("Famille : ${mineral.familyName}", style = MaterialTheme.typography.bodyMedium)
+            Text("Système : ${mineral.crystalSystem}", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
