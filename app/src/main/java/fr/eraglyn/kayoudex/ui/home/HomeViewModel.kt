@@ -18,6 +18,7 @@ data class HomeUiState(
     val minerals: List<Mineral> = emptyList(),
     val collectedCount: Int = 0,
     val totalCount: Int = 0,
+    val familyCollectedStats: Map<String, Pair<Int, Int>> = emptyMap(), // family -> (collectés, total)
     val focusedMineralId: Long? = null,
     val isDeleteMode: Boolean = false,
     val selectedForDeletion: Set<Long> = emptySet(),
@@ -34,8 +35,9 @@ class HomeViewModel(
     private val selectedForDeletion = MutableStateFlow<Set<Long>>(emptySet())
     private val errorFlow = MutableStateFlow<String?>(null)
 
-    // Version compatible avec toutes les versions de coroutines:
-    // on combine progressivement au lieu d'utiliser combine(7 flows)
+    /**
+     * Combine progressif (robuste selon versions de coroutines).
+     */
     val uiState: StateFlow<HomeUiState> =
         repo.observeFamilies()
             .combine(repo.observeMinerals()) { families, minerals ->
@@ -44,21 +46,37 @@ class HomeViewModel(
             .combine(repo.observeCollectedMineralCount()) { (families, minerals), collectedCount ->
                 Triple(families, minerals, collectedCount)
             }
-            .combine(focusedMineralId) { (families, minerals, collectedCount), focusedId ->
-                Quadruple(families, minerals, collectedCount, focusedId)
+            .combine(repo.observeCollectedMineralIds()) { (families, minerals, collectedCount), collectedIds ->
+                Quadruple(families, minerals, collectedCount, collectedIds)
             }
-            .combine(isDeleteMode) { (families, minerals, collectedCount, focusedId), deleteMode ->
-                Quintuple(families, minerals, collectedCount, focusedId, deleteMode)
+            .combine(focusedMineralId) { (families, minerals, collectedCount, collectedIds), focusedId ->
+                Quintuple(families, minerals, collectedCount, collectedIds, focusedId)
             }
-            .combine(selectedForDeletion) { (families, minerals, collectedCount, focusedId, deleteMode), selected ->
-                Sextuple(families, minerals, collectedCount, focusedId, deleteMode, selected)
+            .combine(isDeleteMode) { (families, minerals, collectedCount, collectedIds, focusedId), deleteMode ->
+                Sextuple(families, minerals, collectedCount, collectedIds, focusedId, deleteMode)
             }
-            .combine(errorFlow) { (families, minerals, collectedCount, focusedId, deleteMode, selected), error ->
+            .combine(selectedForDeletion) { (families, minerals, collectedCount, collectedIds, focusedId, deleteMode), selected ->
+                Septuple(families, minerals, collectedCount, collectedIds, focusedId, deleteMode, selected)
+            }
+            .combine(errorFlow) { (families, minerals, collectedCount, collectedIds, focusedId, deleteMode, selected), error ->
+
+                val sortedMinerals = minerals.sortedWith(compareBy({ it.familyName }, { it.name }))
+
+                // Stats par famille : collectés/total
+                val familyCollectedStats = sortedMinerals
+                    .groupBy { it.familyName }
+                    .mapValues { (_, familyMinerals) ->
+                        val total = familyMinerals.size
+                        val collected = familyMinerals.count { it.id in collectedIds }
+                        collected to total
+                    }
+
                 HomeUiState(
                     families = families.map { it.name }.sorted(),
-                    minerals = minerals.sortedWith(compareBy({ it.familyName }, { it.name })),
+                    minerals = sortedMinerals,
                     collectedCount = collectedCount,
-                    totalCount = minerals.size,
+                    totalCount = sortedMinerals.size,
+                    familyCollectedStats = familyCollectedStats,
                     focusedMineralId = focusedId,
                     isDeleteMode = deleteMode,
                     selectedForDeletion = selected,
@@ -138,7 +156,7 @@ class HomeViewModel(
 }
 
 /**
- * Petits conteneurs internes pour éviter Pair/Triple imbriqués illisibles.
+ * Conteneurs utilitaires
  */
 private data class Quadruple<A, B, C, D>(
     val first: A,
@@ -162,4 +180,14 @@ private data class Sextuple<A, B, C, D, E, F>(
     val fourth: D,
     val fifth: E,
     val sixth: F
+)
+
+private data class Septuple<A, B, C, D, E, F, G>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D,
+    val fifth: E,
+    val sixth: F,
+    val seventh: G
 )

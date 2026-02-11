@@ -68,6 +68,10 @@ class KayouRepositoryImpl(
         return entryDao.observeCollectedMineralCount()
     }
 
+    override fun observeCollectedMineralIds(): Flow<Set<Long>> =
+        entryDao.observeCollectedMineralIds().map { it.toSet() }
+
+
     // ---------------------------
     // Reads
     // ---------------------------

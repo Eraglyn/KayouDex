@@ -8,6 +8,7 @@ interface KayouRepository {
     fun observeMineralsByFamily(familyId: Long): Flow<List<Mineral>>
     fun observeEntriesByMineral(mineralId: Long): Flow<List<CollectionEntry>>
     fun observeCollectedMineralCount(): Flow<Int>
+    fun observeCollectedMineralIds(): Flow<Set<Long>>
 
     suspend fun getMineralById(id: Long): Mineral?
     suspend fun getEntryById(id: Long): CollectionEntry?

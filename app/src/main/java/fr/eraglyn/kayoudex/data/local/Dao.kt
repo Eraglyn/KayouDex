@@ -95,4 +95,8 @@ interface EntryDao {
 
     @Query("SELECT COUNT(DISTINCT mineral_id) FROM collection_entries")
     fun observeCollectedMineralCount(): Flow<Int>
+
+    @Query("SELECT DISTINCT mineral_id FROM collection_entries")
+    fun observeCollectedMineralIds(): Flow<List<Long>>
+
 }

@@ -1,6 +1,5 @@
 package fr.eraglyn.kayoudex.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,12 +49,12 @@ import fr.eraglyn.kayoudex.ui.home.components.AddMineralDialog
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralForm
 import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
 
- @Composable
- fun HomeRoute(
+@Composable
+fun HomeRoute(
     repo: KayouRepository,
     onOpenSettings: () -> Unit,
     onOpenMineralDetail: (Long) -> Unit
- ) {
+) {
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repo))
     val state by vm.uiState.collectAsState()
 
@@ -72,9 +71,9 @@ import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
     )
 }
 
- @OptIn(ExperimentalMaterial3Api::class)
- @Composable
- fun HomeScreen(
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
     state: HomeUiState,
     onOpenSettings: () -> Unit,
     onOpenMineralDetail: (Long) -> Unit,
@@ -84,14 +83,12 @@ import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
     onDeleteAll: () -> Unit,
     onDismissError: () -> Unit,
     onAddMineral: (String, String, String, Double?, Double?, Double?) -> Unit
- )
- {
+) {
     var showDeleteAllDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var showAddMineralDialog by remember { mutableStateOf(false) }
 
-
-     // état accordéon par famille
+    // état accordéon par famille (false par défaut = replié)
     val expandedFamilies = remember { mutableStateMapOf<String, Boolean>() }
 
     state.error?.let { msg ->
@@ -124,25 +121,25 @@ import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
         },
         onDismiss = { showDeleteAllDialog = false }
     )
-     AddMineralDialog(
-         visible = showAddMineralDialog,
-         existingFamilies = state.families,
-         onDismiss = { showAddMineralDialog = false },
-         onConfirm = { form: AddMineralForm ->
-             onAddMineral(
-                 form.name,
-                 form.familyName,
-                 form.crystalSystem,
-                 form.hardness,
-                 form.optical1,
-                 form.optical2
-             )
-             showAddMineralDialog = false
-         }
-     )
 
+    AddMineralDialog(
+        visible = showAddMineralDialog,
+        existingFamilies = state.families,
+        onDismiss = { showAddMineralDialog = false },
+        onConfirm = { form: AddMineralForm ->
+            onAddMineral(
+                form.name,
+                form.familyName,
+                form.crystalSystem,
+                form.hardness,
+                form.optical1,
+                form.optical2
+            )
+            showAddMineralDialog = false
+        }
+    )
 
-     Scaffold(
+    Scaffold(
         topBar = {
             TopAppBar(
                 title = {
@@ -221,6 +218,13 @@ import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
                     grouped.forEach { (family, familyMinerals) ->
                         item(key = "header_$family") {
                             val expanded = expandedFamilies[family] ?: false
+
+                            // Repris depuis HomeUiState.familyCollectedStats
+                            // format: family -> Pair(collected, total)
+                            val stats = state.familyCollectedStats[family]
+                            val collectedInFamily = stats?.first ?: 0
+                            val totalInFamily = stats?.second ?: familyMinerals.size
+
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -235,6 +239,13 @@ import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
                                     style = MaterialTheme.typography.titleLarge,
                                     modifier = Modifier.weight(1f)
                                 )
+
+                                Text(
+                                    text = "$collectedInFamily/$totalInFamily",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(end = 8.dp)
+                                )
+
                                 Icon(
                                     imageVector = if (expanded) {
                                         Icons.Default.KeyboardArrowDown
@@ -257,11 +268,8 @@ import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
                                     isDeleteMode = state.isDeleteMode,
                                     selected = state.selectedForDeletion.contains(mineral.id),
                                     onClick = {
-                                        if (state.isDeleteMode) {
-                                            onToggleSelection(mineral.id)
-                                        } else {
-                                            onOpenMineralDetail(mineral.id)
-                                        }
+                                        if (state.isDeleteMode) onToggleSelection(mineral.id)
+                                        else onOpenMineralDetail(mineral.id)
                                     }
                                 )
                             }
