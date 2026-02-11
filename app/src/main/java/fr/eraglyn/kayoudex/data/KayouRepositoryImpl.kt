@@ -1,9 +1,10 @@
 package fr.eraglyn.kayoudex.data
 
-import kotlinx.coroutines.flow.first
 import fr.eraglyn.kayoudex.data.local.EntryDao
+import fr.eraglyn.kayoudex.data.local.EntryEntity
 import fr.eraglyn.kayoudex.data.local.FamilyDao
 import fr.eraglyn.kayoudex.data.local.FamilyEntity
+import fr.eraglyn.kayoudex.data.local.FirstPhotoCreatedAtRow
 import fr.eraglyn.kayoudex.data.local.MineralDao
 import fr.eraglyn.kayoudex.data.local.MineralEntity
 import fr.eraglyn.kayoudex.domain.CollectionEntry
@@ -15,6 +16,8 @@ import fr.eraglyn.kayoudex.domain.Mineral
 import fr.eraglyn.kayoudex.domain.MineralCreate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.util.Locale
 
@@ -24,75 +27,52 @@ class KayouRepositoryImpl(
     private val entryDao: EntryDao
 ) : KayouRepository {
 
-    // ---------------------------
-    // Observations
-    // ---------------------------
+    override fun observeFamilies(): Flow<List<Family>> =
+        familyDao.observeFamilies().map { list -> list.map { it.toDomain() } }
 
-    override fun observeFamilies(): Flow<List<Family>> {
-        return familyDao.observeFamilies().map { list -> list.map { it.toDomain() } }
-    }
-
-    override fun observeMinerals(): Flow<List<Mineral>> {
-        return combine(
-            mineralDao.observeMinerals(),
-            familyDao.observeFamilies()
-        ) { minerals, families ->
+    override fun observeMinerals(): Flow<List<Mineral>> =
+        combine(mineralDao.observeMinerals(), familyDao.observeFamilies()) { minerals, families ->
             val familyMap = families.associateBy { it.id }
             minerals.map { mineral ->
                 val familyName = familyMap[mineral.familyId]?.name ?: "Inconnue"
                 mineral.toDomain(familyName)
             }
         }
-    }
 
-    override fun observeMineralsByFamily(familyId: Long): Flow<List<Mineral>> {
-        return combine(
-            mineralDao.observeMineralsByFamily(familyId),
-            familyDao.observeFamilies()
-        ) { minerals, families ->
+    override fun observeMineralsByFamily(familyId: Long): Flow<List<Mineral>> =
+        combine(mineralDao.observeMineralsByFamily(familyId), familyDao.observeFamilies()) { minerals, families ->
             val familyMap = families.associateBy { it.id }
             minerals.map { mineral ->
                 val familyName = familyMap[mineral.familyId]?.name ?: "Inconnue"
                 mineral.toDomain(familyName)
             }
         }
-    }
 
-    override fun observeEntriesByMineral(mineralId: Long): Flow<List<CollectionEntry>> {
-        return entryDao.observeEntriesByMineral(mineralId).map { list ->
-            list.map { it.toDomain() }
-        }
-    }
+    override fun observeEntriesByMineral(mineralId: Long): Flow<List<CollectionEntry>> =
+        entryDao.observeEntriesByMineral(mineralId).map { list -> list.map { it.toDomain() } }
 
-    override fun observeCollectedMineralCount(): Flow<Int> {
-        return entryDao.observeCollectedMineralCount()
-    }
+    override fun observeCollectedMineralCount(): Flow<Int> =
+        entryDao.observeCollectedMineralCount()
 
     override fun observeCollectedMineralIds(): Flow<Set<Long>> =
         entryDao.observeCollectedMineralIds().map { it.toSet() }
 
+    override fun observeFirstPhotoUriByMineralId(): Flow<Map<Long, String?>> =
+        entryDao.observeFirstPhotoCreatedAtByMineral().resolveFirstPhotoUris(entryDao)
 
-    // ---------------------------
-    // Reads
-    // ---------------------------
+    override suspend fun getFirstPhotoUriForMineral(mineralId: Long): String? =
+        entryDao.getFirstNonNullPhotoUriByMineral(mineralId)
 
     override suspend fun getMineralById(id: Long): Mineral? {
         val mineral = mineralDao.getById(id) ?: return null
-        // On récupère le nom de famille correspondant
         val familyName = familyDao.observeFamilies()
             .map { families -> families.firstOrNull { it.id == mineral.familyId }?.name ?: "Inconnue" }
             .firstValue()
-
         return mineral.toDomain(familyName)
     }
 
-    override suspend fun getEntryById(id: Long): CollectionEntry? {
-        return entryDao.getById(id)?.toDomain()
-    }
-
-    // ---------------------------
-    // Mutations minerals
-    // ---------------------------
+    override suspend fun getEntryById(id: Long): CollectionEntry? =
+        entryDao.getById(id)?.toDomain()
 
     override suspend fun addMineral(create: MineralCreate): Long {
         val normalizedMineralName = normalizeName(create.name)
@@ -101,15 +81,9 @@ class KayouRepositoryImpl(
         require(normalizedMineralName.isNotBlank()) { "Le nom du minéral est obligatoire." }
         require(normalizedFamilyName.isNotBlank()) { "Le nom de la famille est obligatoire." }
 
-        // 1) Récupérer ou créer la famille
         val existingFamily = familyDao.getByName(normalizedFamilyName)
-        val familyId = if (existingFamily != null) {
-            existingFamily.id
-        } else {
-            familyDao.insert(FamilyEntity(name = normalizedFamilyName))
-        }
+        val familyId = existingFamily?.id ?: familyDao.insert(FamilyEntity(name = normalizedFamilyName))
 
-        // 2) Inserer le minéral
         val entity = MineralEntity(
             name = normalizedMineralName,
             familyId = familyId,
@@ -129,18 +103,14 @@ class KayouRepositoryImpl(
         mineralDao.deleteAll()
     }
 
-    // ---------------------------
-    // Mutations entries
-    // ---------------------------
-
     override suspend fun addEntry(create: CollectionEntryCreate): Long {
         validateEntry(create.cutState, create.cutShape)
 
-        val entity = fr.eraglyn.kayoudex.data.local.EntryEntity(
+        val entity = EntryEntity(
             mineralId = create.mineralId,
             photoUri = create.photoUri?.trim().takeUnless { it.isNullOrBlank() },
             color = create.color?.trim().takeUnless { it.isNullOrBlank() },
-            cutState = create.cutState.name, // RAW / CUT
+            cutState = create.cutState.name,
             cutShape = create.cutShape?.trim().takeUnless { it.isNullOrBlank() },
             fantasyNotch = create.fantasyNotch,
             createdAt = System.currentTimeMillis()
@@ -150,7 +120,6 @@ class KayouRepositoryImpl(
 
     override suspend fun updateEntry(entry: CollectionEntry) {
         validateEntry(entry.cutState, entry.cutShape)
-
         entryDao.update(entry.toEntity())
     }
 
@@ -158,13 +127,8 @@ class KayouRepositoryImpl(
         entryDao.deleteById(id)
     }
 
-    override suspend fun countEntriesForMineral(mineralId: Long): Int {
-        return entryDao.countByMineral(mineralId)
-    }
-
-    // ---------------------------
-    // Helpers
-    // ---------------------------
+    override suspend fun countEntriesForMineral(mineralId: Long): Int =
+        entryDao.countByMineral(mineralId)
 
     private fun validateEntry(cutState: CutState, cutShape: String?) {
         if (cutState == CutState.CUT && cutShape.isNullOrBlank()) {
@@ -172,17 +136,24 @@ class KayouRepositoryImpl(
         }
     }
 
-    private fun normalizeName(input: String): String {
-        // Normalisation simple et stable pour l'unicité logique
-        return input
-            .trim()
+    private fun normalizeName(input: String): String =
+        input.trim()
             .replace("\\s+".toRegex(), " ")
             .lowercase(Locale.ROOT)
             .replaceFirstChar { c -> c.titlecase(Locale.ROOT) }
+}
+
+private fun Flow<List<FirstPhotoCreatedAtRow>>.resolveFirstPhotoUris(
+    entryDao: EntryDao
+): Flow<Map<Long, String?>> = flow {
+    collect { rows ->
+        val out = LinkedHashMap<Long, String?>(rows.size)
+        for (row in rows) {
+            out[row.mineralId] =
+                entryDao.getPhotoUriByMineralAndCreatedAt(row.mineralId, row.firstCreatedAt)
+        }
+        emit(out)
     }
 }
-/**
- * Petite extension locale pour récupérer une première valeur d'un Flow en suspend
- * sans ajouter d'import explicite de `first` dans chaque méthode.
- */
+
 private suspend fun <T> Flow<T>.firstValue(): T = first()

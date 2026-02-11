@@ -1,6 +1,4 @@
-// Add Mineral bouton / dialog
-// Add focus for Home screen
 // rework focus for MineralDetail screen
-// Add pictures feature
+// Add pictures feature in home and detail screen
 // Change theme / colors 
 // Make it cool :D

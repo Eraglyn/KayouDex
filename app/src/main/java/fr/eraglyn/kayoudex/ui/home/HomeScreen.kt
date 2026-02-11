@@ -1,5 +1,6 @@
 package fr.eraglyn.kayoudex.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -40,9 +42,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import fr.eraglyn.kayoudex.R
 import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.domain.Mineral
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralDialog
@@ -144,9 +152,11 @@ fun HomeScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "KayouDex",
+                        text = "KayouDex \uD83E\uDEA8",
                         modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 34.sp,
+                            fontWeight = FontWeight.SemiBold)
                     )
                 },
                 actions = {
@@ -267,6 +277,7 @@ fun HomeScreen(
                                     mineral = mineral,
                                     isDeleteMode = state.isDeleteMode,
                                     selected = state.selectedForDeletion.contains(mineral.id),
+                                    photoUri = state.firstPhotoByMineralId[mineral.id],
                                     onClick = {
                                         if (state.isDeleteMode) onToggleSelection(mineral.id)
                                         else onOpenMineralDetail(mineral.id)
@@ -286,6 +297,7 @@ private fun MineralRow(
     mineral: Mineral,
     isDeleteMode: Boolean,
     selected: Boolean,
+    photoUri: String?,
     onClick: () -> Unit
 ) {
     Card(
@@ -300,10 +312,44 @@ private fun MineralRow(
             }
         )
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(mineral.name, style = MaterialTheme.typography.titleMedium)
-            Text("Famille : ${mineral.familyName}", style = MaterialTheme.typography.bodyMedium)
-            Text("Système : ${mineral.crystalSystem}", style = MaterialTheme.typography.bodySmall)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(mineral.name, style = MaterialTheme.typography.titleMedium)
+                Text("Famille : ${mineral.familyName}", style = MaterialTheme.typography.bodyMedium)
+                Text("Système : ${mineral.crystalSystem}", style = MaterialTheme.typography.bodySmall)
+            }
+
+            val defaultPainter = painterResource(id = R.drawable.inconnu)
+
+            if (!photoUri.isNullOrBlank()) {
+                AsyncImage(
+                    model = photoUri,
+                    contentDescription = "Photo minéral",
+                    placeholder = defaultPainter,
+                    error = defaultPainter,
+                    fallback = defaultPainter,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(MaterialTheme.shapes.small)
+                )
+            } else {
+                Image(
+                    painter = defaultPainter,
+                    contentDescription = "Image inconnue",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(MaterialTheme.shapes.small)
+                )
+            }
         }
     }
 }
+

@@ -18,7 +18,7 @@ interface FamilyDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(family: FamilyEntity): Long
 
-    // Ajout: insertion idempotente pour import JSON
+    // insertion idempotente pour import JSON
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(family: FamilyEntity): Long
 }
@@ -41,7 +41,7 @@ interface MineralDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(minerals: List<MineralEntity>)
 
-    // Ajout: utile si insertion unitaire pendant import
+    // utile si insertion unitaire pendant import
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(mineral: MineralEntity): Long
 
@@ -55,18 +55,22 @@ interface MineralDao {
 @Dao
 interface EntryDao {
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM collection_entries
         WHERE mineral_id = :mineralId
         ORDER BY created_at DESC
-    """)
+        """
+    )
     fun observeEntriesByMineral(mineralId: Long): Flow<List<EntryEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM collection_entries
         WHERE mineral_id = :mineralId
         ORDER BY created_at DESC
-    """)
+        """
+    )
     suspend fun getEntriesByMineral(mineralId: Long): List<EntryEntity>
 
     @Query("SELECT * FROM collection_entries WHERE id = :entryId LIMIT 1")
@@ -99,4 +103,58 @@ interface EntryDao {
     @Query("SELECT DISTINCT mineral_id FROM collection_entries")
     fun observeCollectedMineralIds(): Flow<List<Long>>
 
+    // Ancienne version unitaire (tu peux la garder pour debug ponctuel)
+    @Query(
+        """
+        SELECT photo_uri
+        FROM collection_entries
+        WHERE mineral_id = :mineralId
+          AND photo_uri IS NOT NULL
+          AND TRIM(photo_uri) != ''
+        ORDER BY created_at ASC
+        LIMIT 1
+        """
+    )
+    suspend fun getFirstNonNullPhotoUriByMineral(mineralId: Long): String?
+
+    // -------------------------
+    // Optimisation batch photos
+    // -------------------------
+    @Query(
+        """
+        SELECT
+            mineral_id AS mineralId,
+            MIN(created_at) AS firstCreatedAt
+        FROM collection_entries
+        WHERE photo_uri IS NOT NULL
+          AND TRIM(photo_uri) != ''
+        GROUP BY mineral_id
+        """
+    )
+    fun observeFirstPhotoCreatedAtByMineral(): Flow<List<FirstPhotoCreatedAtRow>>
+
+    @Query(
+        """
+        SELECT photo_uri
+        FROM collection_entries
+        WHERE mineral_id = :mineralId
+          AND created_at = :createdAt
+          AND photo_uri IS NOT NULL
+          AND TRIM(photo_uri) != ''
+        ORDER BY id ASC
+        LIMIT 1
+        """
+    )
+    suspend fun getPhotoUriByMineralAndCreatedAt(
+        mineralId: Long,
+        createdAt: Long
+    ): String?
 }
+
+/**
+ * Projection Room pour l’agrégation batch de la 1ère photo par minéral.
+ */
+data class FirstPhotoCreatedAtRow(
+    val mineralId: Long,
+    val firstCreatedAt: Long
+)
