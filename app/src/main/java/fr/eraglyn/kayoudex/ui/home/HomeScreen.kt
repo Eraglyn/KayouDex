@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -45,13 +46,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.domain.Mineral
+import fr.eraglyn.kayoudex.ui.home.components.AddMineralDialog
+import fr.eraglyn.kayoudex.ui.home.components.AddMineralForm
+import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
 
-@Composable
-fun HomeRoute(
+ @Composable
+ fun HomeRoute(
     repo: KayouRepository,
     onOpenSettings: () -> Unit,
     onOpenMineralDetail: (Long) -> Unit
-) {
+ ) {
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repo))
     val state by vm.uiState.collectAsState()
 
@@ -63,13 +67,14 @@ fun HomeRoute(
         onToggleSelection = vm::toggleSelection,
         onDeleteSelected = vm::deleteSelectedMinerals,
         onDeleteAll = vm::deleteAllMinerals,
-        onDismissError = vm::clearError
+        onDismissError = vm::clearError,
+        onAddMineral = vm::addMineral
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun HomeScreen(
+ @OptIn(ExperimentalMaterial3Api::class)
+ @Composable
+ fun HomeScreen(
     state: HomeUiState,
     onOpenSettings: () -> Unit,
     onOpenMineralDetail: (Long) -> Unit,
@@ -77,11 +82,16 @@ fun HomeScreen(
     onToggleSelection: (Long) -> Unit,
     onDeleteSelected: () -> Unit,
     onDeleteAll: () -> Unit,
-    onDismissError: () -> Unit
-) {
+    onDismissError: () -> Unit,
+    onAddMineral: (String, String, String, Double?, Double?, Double?) -> Unit
+ )
+ {
     var showDeleteAllDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+    var showAddMineralDialog by remember { mutableStateOf(false) }
 
-    // état accordéon par famille
+
+     // état accordéon par famille
     val expandedFamilies = remember { mutableStateMapOf<String, Boolean>() }
 
     state.error?.let { msg ->
@@ -93,24 +103,46 @@ fun HomeScreen(
         )
     }
 
-    if (showDeleteAllDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteAllDialog = false },
-            title = { Text("Confirmer la suppression") },
-            text = { Text("Supprimer tous les minéraux ?") },
-            confirmButton = {
-                Button(onClick = {
-                    onDeleteAll()
-                    showDeleteAllDialog = false
-                }) { Text("Supprimer") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteAllDialog = false }) { Text("Annuler") }
-            }
-        )
-    }
+    ConfirmDeleteDialog(
+        visible = showDeleteConfirmDialog,
+        title = "Confirmer la suppression",
+        message = "Supprimer les minéraux sélectionnés ?",
+        onConfirm = {
+            onDeleteSelected()
+            showDeleteConfirmDialog = false
+        },
+        onDismiss = { showDeleteConfirmDialog = false }
+    )
 
-    Scaffold(
+    ConfirmDeleteDialog(
+        visible = showDeleteAllDialog,
+        title = "Confirmer la suppression",
+        message = "Supprimer tous les minéraux ?",
+        onConfirm = {
+            onDeleteAll()
+            showDeleteAllDialog = false
+        },
+        onDismiss = { showDeleteAllDialog = false }
+    )
+     AddMineralDialog(
+         visible = showAddMineralDialog,
+         existingFamilies = state.families,
+         onDismiss = { showAddMineralDialog = false },
+         onConfirm = { form: AddMineralForm ->
+             onAddMineral(
+                 form.name,
+                 form.familyName,
+                 form.crystalSystem,
+                 form.hardness,
+                 form.optical1,
+                 form.optical2
+             )
+             showAddMineralDialog = false
+         }
+     )
+
+
+     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
@@ -121,6 +153,9 @@ fun HomeScreen(
                     )
                 },
                 actions = {
+                    IconButton(onClick = { showAddMineralDialog = true }) {
+                        Icon(Icons.Default.Add, contentDescription = "Ajouter un minéral")
+                    }
                     IconButton(onClick = onToggleDeleteMode) {
                         Icon(Icons.Default.Delete, contentDescription = "Mode suppression")
                     }
@@ -151,7 +186,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
-                        onClick = onDeleteSelected,
+                        onClick = { showDeleteConfirmDialog = true },
                         enabled = state.selectedForDeletion.isNotEmpty(),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -185,7 +220,7 @@ fun HomeScreen(
                 ) {
                     grouped.forEach { (family, familyMinerals) ->
                         item(key = "header_$family") {
-                            val expanded = expandedFamilies[family] ?: true
+                            val expanded = expandedFamilies[family] ?: false
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -211,7 +246,7 @@ fun HomeScreen(
                             }
                         }
 
-                        val expanded = expandedFamilies[family] ?: true
+                        val expanded = expandedFamilies[family] ?: false
                         if (expanded) {
                             items(
                                 items = familyMinerals,

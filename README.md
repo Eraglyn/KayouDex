@@ -178,38 +178,39 @@ Objectif : **moins de fichiers**, tout en gardant une séparation propre.
 
 ```text
 fr.eraglyn.kayoudex
-├── app/
-│   ├── MainActivity.kt
-│   ├── AppNavigation.kt
-│   └── AppModule.kt
-├── common/
-│   ├── AppError.kt
-│   └── Result.kt
-├── data/
-│   ├── local/
-│   │   ├── KayouDexDatabase.kt
-│   │   ├── Dao.kt                 // FamilyDao + MineralDao + EntryDao dans un même fichier si petits
-│   │   └── Entities.kt            // FamilyEntity + MineralEntity + EntryEntity
-│   ├── repository/
-│   │   └── KayouRepositoryImpl.kt
-│   └── mapper/
-│       └── Mappers.kt
-├── domain/
-│   ├── Model.kt                   // Family + Mineral + Entry
-│   ├── KayouRepository.kt
-│   └── KayouUseCases.kt           // use cases regroupés au début
-└── ui/
-    ├── theme/
-    ├── components/
-    ├── home/
-    │   ├── HomeScreen.kt
-    │   └── HomeViewModel.kt
-    ├── mineral/
-    │   ├── MineralDetailScreen.kt
-    │   └── MineralDetailViewModel.kt
-    └── settings/
-        ├── SettingsScreen.kt
-        └── SettingsViewModel.kt
+├── common
+│   ├── AppError.kt
+│   └── Result.kt
+├── data
+│   ├── KayouRepositoryImpl.kt
+│   ├── local
+│   │   ├── Dao.kt
+│   │   ├── Entities.kt
+│   │   └── KayouDexDatabase.kt
+│   └── Mappers.kt
+├── domain
+│   ├── KayouRepository.kt
+│   └── Model.kt
+├── KayouDexApplication.kt
+├── MainActivity.kt
+├── ServiceLocator.kt
+└── ui
+    ├── AppNavigation.kt
+    ├── home
+    │   ├── HomeScreen.kt
+    │   └── HomeViewModel.kt
+    ├── mineral
+    │   ├── components
+    │   │   ├── EntryDialogs.kt
+    │   │   └── EntryItem.kt
+    │   ├── MineralDetailScreen.kt
+    │   └── MineralDetailViewModel.kt
+    ├── settings
+    │   └── SettingsScreen.kt
+    └── theme
+        ├── Color.kt
+        ├── Theme.kt
+        └── Type.kt
 ```
 
 ### Règle de simplification
