@@ -10,19 +10,32 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="5613a3ca-4033-4a51-99af-4cdd58a1736e" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/Project_Default.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/inconnu.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.agent.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.ask.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.edit.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.kotlin/errors/errors-1770902806189.log" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Shape.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gradle/buildOutputCleanup/outputFiles.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/buildOutputCleanup/outputFiles.bin" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/file-system.probe" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/file-system.probe" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/caches/deviceStreaming.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/caches/deviceStreaming.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/deploymentTargetSelector.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/deploymentTargetSelector.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/MainActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/MainActivity.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/common/AppError.kt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/common/Result.kt" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/KayouRepositoryImpl.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/KayouRepositoryImpl.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/local/Dao.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/local/Dao.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/domain/KayouRepository.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/domain/KayouRepository.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/home/HomeScreen.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/home/HomeScreen.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/home/HomeViewModel.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/home/HomeViewModel.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/MineralDetailScreen.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/MineralDetailScreen.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/components/EntryItem.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/components/EntryItem.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Color.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Color.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Theme.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Theme.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Type.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Type.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/res/drawable/inconnu.png" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/res/drawable/inconnu.png" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/res/raw/minerals.json" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/res/raw/minerals.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/todoList.md" beforeDir="false" afterPath="$PROJECT_DIR$/todoList.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -31,6 +44,11 @@
   </component>
   <component name="ClangdSettings">
     <option name="formatViaClangd" value="false" />
+  </component>
+  <component name="CopilotPersistence">
+    <persistenceIdMap>
+      <entry key="_/media/matthieu/Linux_data/Projets/KayouDex" value="39TpQIu3SVxVTmAtXiE3Am1xHyO" />
+    </persistenceIdMap>
   </component>
   <component name="ExecutionTargetManager" SELECTED_TARGET="device_and_snapshot_combo_box_target[DeviceId(pluginId=PhysicalDevice, isTemplate=false, identifier=serial=RFCX401918Y)]" />
   <component name="ExternalProjectsData">
@@ -75,7 +93,7 @@
     &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
     &quot;git-widget-placeholder&quot;: &quot;main&quot;,
     &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.keymap&quot;
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
   },
   &quot;keyToStringList&quot;: {
     &quot;kotlin-gradle-user-dirs&quot;: [
@@ -176,5 +194,13 @@
   </component>
   <component name="VcsManagerConfiguration">
     <option name="ADD_EXTERNAL_FILES_SILENTLY" value="true" />
+  </component>
+  <component name="github-copilot-workspace">
+    <instructionFileLocations>
+      <option value=".github/instructions" />
+    </instructionFileLocations>
+    <promptFileLocations>
+      <option value=".github/prompts" />
+    </promptFileLocations>
   </component>
 </project>

@@ -149,12 +149,35 @@ interface EntryDao {
         mineralId: Long,
         createdAt: Long
     ): String?
+
+    // -------------------------
+    // Comptage des entrées par minéral
+    // -------------------------
+    @Query(
+        """
+        SELECT
+            mineral_id AS mineralId,
+            COUNT(*) AS entryCount
+        FROM collection_entries
+        GROUP BY mineral_id
+        """
+    )
+    fun observeEntryCountByMineral(): Flow<List<EntryCountRow>>
 }
 
 /**
- * Projection Room pour l’agrégation batch de la 1ère photo par minéral.
+ * Projection Room pour l'agrégation batch de la 1ère photo par minéral.
  */
 data class FirstPhotoCreatedAtRow(
     val mineralId: Long,
     val firstCreatedAt: Long
 )
+
+/**
+ * Projection Room pour le comptage d'entrées par minéral.
+ */
+data class EntryCountRow(
+    val mineralId: Long,
+    val entryCount: Int
+)
+

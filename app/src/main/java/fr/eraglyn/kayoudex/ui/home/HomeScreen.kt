@@ -2,6 +2,7 @@ package fr.eraglyn.kayoudex.ui.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -56,6 +58,12 @@ import fr.eraglyn.kayoudex.domain.Mineral
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralDialog
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralForm
 import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
+import fr.eraglyn.kayoudex.ui.theme.CollectedFamilyDark
+import fr.eraglyn.kayoudex.ui.theme.CollectedFamilyLight
+import fr.eraglyn.kayoudex.ui.theme.CollectedMineralDark
+import fr.eraglyn.kayoudex.ui.theme.CollectedMineralLight
+import fr.eraglyn.kayoudex.ui.theme.MineralCardDark
+import fr.eraglyn.kayoudex.ui.theme.MineralCardLight
 
 @Composable
 fun HomeRoute(
@@ -155,7 +163,7 @@ fun HomeScreen(
                         text = "KayouDex \uD83E\uDEA8",
                         modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 34.sp,
+                            fontSize = 28.sp,
                             fontWeight = FontWeight.SemiBold)
                     )
                 },
@@ -234,56 +242,76 @@ fun HomeScreen(
                             val stats = state.familyCollectedStats[family]
                             val collectedInFamily = stats?.first ?: 0
                             val totalInFamily = stats?.second ?: familyMinerals.size
+                            val isFamilyComplete = collectedInFamily == totalInFamily && totalInFamily > 0
+                            val isDarkTheme = isSystemInDarkTheme()
 
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        expandedFamilies[family] = !expanded
-                                    }
-                                    .padding(vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = family,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    modifier = Modifier.weight(1f)
-                                )
-
-                                Text(
-                                    text = "$collectedInFamily/$totalInFamily",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(end = 8.dp)
-                                )
-
-                                Icon(
-                                    imageVector = if (expanded) {
-                                        Icons.Default.KeyboardArrowDown
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (isFamilyComplete) {
+                                        if (isDarkTheme) CollectedFamilyDark else CollectedFamilyLight
                                     } else {
-                                        Icons.Default.KeyboardArrowRight
-                                    },
-                                    contentDescription = null
+                                        if (isDarkTheme) MineralCardDark else MineralCardLight
+                                    }
                                 )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            expandedFamilies[family] = !expanded
+                                        }
+                                        .padding(vertical = 10.dp, horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = family,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    Text(
+                                        text = "$collectedInFamily/$totalInFamily",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(end = 8.dp)
+                                    )
+
+                                    Icon(
+                                        imageVector = if (expanded) {
+                                            Icons.Default.KeyboardArrowDown
+                                        } else {
+                                            Icons.Default.KeyboardArrowRight
+                                        },
+                                        contentDescription = null
+                                    )
+                                }
                             }
                         }
 
                         val expanded = expandedFamilies[family] ?: false
                         if (expanded) {
-                            items(
-                                items = familyMinerals,
-                                key = { it.id }
-                            ) { mineral ->
+                    items(
+                            items = familyMinerals,
+                            key = { it.id }
+                        ) { mineral ->
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp)
+                            ) {
                                 MineralRow(
                                     mineral = mineral,
                                     isDeleteMode = state.isDeleteMode,
                                     selected = state.selectedForDeletion.contains(mineral.id),
                                     photoUri = state.firstPhotoByMineralId[mineral.id],
+                                    entryCount = state.entryCountByMineralId[mineral.id] ?: 0,
                                     onClick = {
                                         if (state.isDeleteMode) onToggleSelection(mineral.id)
                                         else onOpenMineralDetail(mineral.id)
                                     }
                                 )
                             }
+                        }
                         }
                     }
                 }
@@ -298,19 +326,23 @@ private fun MineralRow(
     isDeleteMode: Boolean,
     selected: Boolean,
     photoUri: String?,
+    entryCount: Int,
     onClick: () -> Unit
 ) {
+    val isCollected = entryCount > 0
+    val isDarkTheme = isSystemInDarkTheme()
+
+    val containerColor = when {
+        isDeleteMode && selected -> MaterialTheme.colorScheme.errorContainer
+        isCollected -> if (isDarkTheme) CollectedMineralDark else CollectedMineralLight
+        else -> MaterialTheme.colorScheme.surface
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isDeleteMode && selected) {
-                MaterialTheme.colorScheme.errorContainer
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
-        )
+        colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Row(
             modifier = Modifier
@@ -321,8 +353,25 @@ private fun MineralRow(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(mineral.name, style = MaterialTheme.typography.titleMedium)
-                Text("Famille : ${mineral.familyName}", style = MaterialTheme.typography.bodyMedium)
-                Text("Système : ${mineral.crystalSystem}", style = MaterialTheme.typography.bodySmall)
+                Text(mineral.familyName, style = MaterialTheme.typography.bodyMedium)
+                Text(mineral.crystalSystem, style = MaterialTheme.typography.bodySmall)
+                Text("Dureté: ${mineral.hardness ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
+                Text("RI: ${mineral.opticalIndex1 ?: "N/A"} / ${mineral.opticalIndex2 ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "$entryCount",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                Text(
+                    text = if (entryCount <= 1) "entrée" else "entrées",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             val defaultPainter = painterResource(id = R.drawable.inconnu)
@@ -337,7 +386,7 @@ private fun MineralRow(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(MaterialTheme.shapes.small)
+                        .clip(RoundedCornerShape(8.dp))
                 )
             } else {
                 Image(
@@ -346,7 +395,7 @@ private fun MineralRow(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(MaterialTheme.shapes.small)
+                        .clip(RoundedCornerShape(8.dp))
                 )
             }
         }

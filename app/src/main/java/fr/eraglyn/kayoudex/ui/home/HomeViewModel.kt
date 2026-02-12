@@ -4,6 +4,7 @@ package fr.eraglyn.kayoudex.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import fr.eraglyn.kayoudex.domain.Family
 import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.domain.Mineral
 import fr.eraglyn.kayoudex.domain.MineralCreate
@@ -19,13 +20,47 @@ data class HomeUiState(
     val minerals: List<Mineral> = emptyList(),
     val collectedCount: Int = 0,
     val totalCount: Int = 0,
-    val familyCollectedStats: Map<String, Pair<Int, Int>> = emptyMap(), // family -> (collectés, total)
-    val firstPhotoByMineralId: Map<Long, String?> = emptyMap(),         // mineralId -> first photo uri (ou null)
+    val familyCollectedStats: Map<String, Pair<Int, Int>> = emptyMap(),
+    val firstPhotoByMineralId: Map<Long, String?> = emptyMap(),
+    val entryCountByMineralId: Map<Long, Int> = emptyMap(),
     val focusedMineralId: Long? = null,
     val isDeleteMode: Boolean = false,
     val selectedForDeletion: Set<Long> = emptySet(),
     val isLoading: Boolean = true,
     val error: String? = null
+)
+
+/**
+ * Données partielles pour le chaînage des combines (max 5 params).
+ */
+private data class RepoDataPartial(
+    val families: List<Family>,
+    val minerals: List<Mineral>,
+    val collectedCount: Int,
+    val collectedIds: Set<Long>,
+    val firstPhotos: Map<Long, String?>
+)
+
+/**
+ * Données provenant du Repository (observables DB).
+ */
+private data class RepoData(
+    val families: List<Family>,
+    val minerals: List<Mineral>,
+    val collectedCount: Int,
+    val collectedIds: Set<Long>,
+    val firstPhotos: Map<Long, String?>,
+    val entryCounts: Map<Long, Int>
+)
+
+/**
+ * État local UI (non persisté).
+ */
+private data class LocalUiState(
+    val focusedId: Long?,
+    val deleteMode: Boolean,
+    val selected: Set<Long>,
+    val error: String?
 )
 
 class HomeViewModel(
@@ -38,67 +73,72 @@ class HomeViewModel(
     private val errorFlow = MutableStateFlow<String?>(null)
 
     /**
-     * Pipeline unique:
-     * - données métier
-     * - stats globales/familles
-     * - map des premières photos
-     * - état UI local (focus, delete mode, selection, erreurs)
+     * Combine les données du Repository en un seul flux (chaîné car combine max 5 params).
      */
-    val uiState: StateFlow<HomeUiState> =
-        repo.observeFamilies()
-            .combine(repo.observeMinerals()) { families, minerals ->
-                families to minerals
-            }
-            .combine(repo.observeCollectedMineralCount()) { (families, minerals), collectedCount ->
-                Triple(families, minerals, collectedCount)
-            }
-            .combine(repo.observeCollectedMineralIds()) { (families, minerals, collectedCount), collectedIds ->
-                Quadruple(families, minerals, collectedCount, collectedIds)
-            }
-            .combine(repo.observeFirstPhotoUriByMineralId()) { (families, minerals, collectedCount, collectedIds), firstPhotos ->
-                Quintuple(families, minerals, collectedCount, collectedIds, firstPhotos)
-            }
-            .combine(focusedMineralId) { (families, minerals, collectedCount, collectedIds, firstPhotos), focusedId ->
-                Sextuple(families, minerals, collectedCount, collectedIds, firstPhotos, focusedId)
-            }
-            .combine(isDeleteMode) { (families, minerals, collectedCount, collectedIds, firstPhotos, focusedId), deleteMode ->
-                Septuple(families, minerals, collectedCount, collectedIds, firstPhotos, focusedId, deleteMode)
-            }
-            .combine(selectedForDeletion) { (families, minerals, collectedCount, collectedIds, firstPhotos, focusedId, deleteMode), selected ->
-                Octuple(families, minerals, collectedCount, collectedIds, firstPhotos, focusedId, deleteMode, selected)
-            }
-            .combine(errorFlow) { (families, minerals, collectedCount, collectedIds, firstPhotos, focusedId, deleteMode, selected), error ->
+    private val repoDataFlow = combine(
+        repo.observeFamilies(),
+        repo.observeMinerals(),
+        repo.observeCollectedMineralCount(),
+        repo.observeCollectedMineralIds(),
+        repo.observeFirstPhotoUriByMineralId()
+    ) { families, minerals, collectedCount, collectedIds, firstPhotos ->
+        RepoDataPartial(families, minerals, collectedCount, collectedIds, firstPhotos)
+    }.combine(repo.observeEntryCountByMineralId()) { partial, entryCounts ->
+        RepoData(
+            partial.families,
+            partial.minerals,
+            partial.collectedCount,
+            partial.collectedIds,
+            partial.firstPhotos,
+            entryCounts
+        )
+    }
 
-                val sortedMinerals = minerals.sortedWith(compareBy({ it.familyName }, { it.name }))
+    /**
+     * Combine l'état local UI en un seul flux.
+     */
+    private val localUiStateFlow = combine(
+        focusedMineralId,
+        isDeleteMode,
+        selectedForDeletion,
+        errorFlow
+    ) { focusedId, deleteMode, selected, error ->
+        LocalUiState(focusedId, deleteMode, selected, error)
+    }
 
-                // Stats par famille : collectés / total
-                val familyCollectedStats = sortedMinerals
-                    .groupBy { it.familyName }
-                    .mapValues { (_, familyMinerals) ->
-                        val total = familyMinerals.size
-                        val collected = familyMinerals.count { it.id in collectedIds }
-                        collected to total
-                    }
+    /**
+     * Pipeline final : données repo + état local → HomeUiState.
+     */
+    val uiState: StateFlow<HomeUiState> = combine(repoDataFlow, localUiStateFlow) { repoData, localUi ->
+        val sortedMinerals = repoData.minerals.sortedWith(compareBy({ it.familyName }, { it.name }))
 
-                HomeUiState(
-                    families = families.map { it.name }.sorted(),
-                    minerals = sortedMinerals,
-                    collectedCount = collectedCount,
-                    totalCount = sortedMinerals.size,
-                    familyCollectedStats = familyCollectedStats,
-                    firstPhotoByMineralId = firstPhotos,
-                    focusedMineralId = focusedId,
-                    isDeleteMode = deleteMode,
-                    selectedForDeletion = selected,
-                    isLoading = false,
-                    error = error
-                )
+        val familyCollectedStats = sortedMinerals
+            .groupBy { it.familyName }
+            .mapValues { (_, familyMinerals) ->
+                val total = familyMinerals.size
+                val collected = familyMinerals.count { it.id in repoData.collectedIds }
+                collected to total
             }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = HomeUiState()
-            )
+
+        HomeUiState(
+            families = repoData.families.map { it.name }.sorted(),
+            minerals = sortedMinerals,
+            collectedCount = repoData.collectedCount,
+            totalCount = sortedMinerals.size,
+            familyCollectedStats = familyCollectedStats,
+            firstPhotoByMineralId = repoData.firstPhotos,
+            entryCountByMineralId = repoData.entryCounts,
+            focusedMineralId = localUi.focusedId,
+            isDeleteMode = localUi.deleteMode,
+            selectedForDeletion = localUi.selected,
+            isLoading = false,
+            error = localUi.error
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = HomeUiState()
+    )
 
     fun setFocused(mineralId: Long) {
         focusedMineralId.value = mineralId
@@ -165,50 +205,4 @@ class HomeViewModel(
     }
 }
 
-/**
- * Conteneurs utilitaires pour éviter les Pair/Triple imbriqués illisibles.
- */
-private data class Quadruple<A, B, C, D>(
-    val first: A,
-    val second: B,
-    val third: C,
-    val fourth: D
-)
 
-private data class Quintuple<A, B, C, D, E>(
-    val first: A,
-    val second: B,
-    val third: C,
-    val fourth: D,
-    val fifth: E
-)
-
-private data class Sextuple<A, B, C, D, E, F>(
-    val first: A,
-    val second: B,
-    val third: C,
-    val fourth: D,
-    val fifth: E,
-    val sixth: F
-)
-
-private data class Septuple<A, B, C, D, E, F, G>(
-    val first: A,
-    val second: B,
-    val third: C,
-    val fourth: D,
-    val fifth: E,
-    val sixth: F,
-    val seventh: G
-)
-
-private data class Octuple<A, B, C, D, E, F, G, H>(
-    val first: A,
-    val second: B,
-    val third: C,
-    val fourth: D,
-    val fifth: E,
-    val sixth: F,
-    val seventh: G,
-    val eighth: H
-)

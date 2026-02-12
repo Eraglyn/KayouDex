@@ -1,5 +1,6 @@
 package fr.eraglyn.kayoudex.data
 
+import fr.eraglyn.kayoudex.data.local.EntryCountRow
 import fr.eraglyn.kayoudex.data.local.EntryDao
 import fr.eraglyn.kayoudex.data.local.EntryEntity
 import fr.eraglyn.kayoudex.data.local.FamilyDao
@@ -16,9 +17,11 @@ import fr.eraglyn.kayoudex.domain.Mineral
 import fr.eraglyn.kayoudex.domain.MineralCreate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import java.util.Locale
 
 class KayouRepositoryImpl(
@@ -129,6 +132,12 @@ class KayouRepositoryImpl(
 
     override suspend fun countEntriesForMineral(mineralId: Long): Int =
         entryDao.countByMineral(mineralId)
+
+    override fun observeEntryCountByMineralId(): Flow<Map<Long, Int>> =
+        entryDao.observeEntryCountByMineral()
+            .map { rows -> rows.associate { it.mineralId to it.entryCount } }
+            .distinctUntilChanged()
+            .onStart { emit(emptyMap()) }
 
     private fun validateEntry(cutState: CutState, cutShape: String?) {
         if (cutState == CutState.CUT && cutShape.isNullOrBlank()) {

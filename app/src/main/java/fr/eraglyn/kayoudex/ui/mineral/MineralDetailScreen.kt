@@ -1,6 +1,7 @@
 // File: app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/MineralDetailScreen.kt
 package fr.eraglyn.kayoudex.ui.mineral
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
@@ -35,9 +38,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import fr.eraglyn.kayoudex.R
 import fr.eraglyn.kayoudex.domain.CollectionEntry
 import fr.eraglyn.kayoudex.domain.CollectionEntryCreate
 import fr.eraglyn.kayoudex.domain.CutState
@@ -142,11 +149,6 @@ fun MineralDetailScreen(
                         Icon(Icons.Default.ArrowBack, contentDescription = "Retour")
                     }
                 },
-                actions = {
-                    IconButton(onClick = { showAddDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Ajouter une entrée")
-                    }
-                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
@@ -191,50 +193,94 @@ fun MineralDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    // Colonne gauche : infos minéral
                     Column(modifier = Modifier.weight(1f)) {
+                        // Titre et famille
                         Text(mineral.name, style = MaterialTheme.typography.headlineSmall)
                         Text("Famille : ${mineral.familyName}", style = MaterialTheme.typography.bodyMedium)
+
                         Spacer(Modifier.height(8.dp))
-                        Text("Système cristallin : ${mineral.crystalSystem}")
-                        Text("Dureté : ${mineral.hardness?.toString() ?: "N/A"}")
-                        Text("Indice optique 1 : ${mineral.opticalIndex1?.toString() ?: "N/A"}")
-                        Text("Indice optique 2 : ${mineral.opticalIndex2?.toString() ?: "N/A"}")
+
+                        // Caractéristiques
+                        Text("Système cristallin : ${mineral.crystalSystem}", style = MaterialTheme.typography.bodySmall)
+                        Text("Dureté : ${mineral.hardness?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
+                        Text("Indice optique 1 : ${mineral.opticalIndex1?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
+                        Text("Indice optique 2 : ${mineral.opticalIndex2?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
                     }
 
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            "Entrées : ${state.entries.size}",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold
+                    // Colonne droite : entrée en focus
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+
+                        // Photo
+                        val focusedPhotoUri = state.focusedEntry?.photoUri
+                        val defaultPainter = painterResource(id = R.drawable.inconnu)
+
+                        if (!focusedPhotoUri.isNullOrBlank()) {
+                            AsyncImage(
+                                model = focusedPhotoUri,
+                                contentDescription = "Photo de l'entrée en focus",
+                                placeholder = defaultPainter,
+                                error = defaultPainter,
+                                fallback = defaultPainter,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(RoundedCornerShape(8.dp))
                             )
-                        )
-                        Spacer(Modifier.height(8.dp))
+                        } else {
+                            Image(
+                                painter = defaultPainter,
+                                contentDescription = "Aucune photo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                            )
+                        }
+
+                        // Caractéristiques focus
                         val f = state.focusedEntry
-                        Text("Focus", style = MaterialTheme.typography.labelLarge)
-                        Text("Couleur : ${f?.color ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
-                        Text(
-                            "État : ${
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(f?.color ?: "N/A", style = MaterialTheme.typography.bodySmall)
+                            Text(
                                 when (f?.cutState) {
                                     CutState.CUT -> "Taillée"
                                     CutState.RAW -> "Brute"
                                     null -> "N/A"
-                                }
-                            }",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Text("Forme : ${f?.cutShape ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
+                                },
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(f?.cutShape ?: "N/A", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
 
             Spacer(Modifier.height(14.dp))
 
-            Text(
-                text = "Entrées de collection",
-                style = MaterialTheme.typography.titleLarge
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Spécimens de collection : ${state.entries.size}",
+                    style = MaterialTheme.typography.titleLarge
+                )
+
+                IconButton(onClick = { showAddDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Ajouter un spécimen"
+                    )
+                }
+            }
+
             Spacer(Modifier.height(8.dp))
 
             if (state.entries.isEmpty()) {
@@ -242,7 +288,7 @@ fun MineralDetailScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Aucune entrée. Ajoute une entrée avec +.")
+                    Text("Aucun spécimen à afficher.")
                 }
             } else {
                 LazyColumn(

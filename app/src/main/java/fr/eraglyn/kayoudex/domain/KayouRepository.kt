@@ -23,6 +23,8 @@ interface KayouRepository {
 
     suspend fun countEntriesForMineral(mineralId: Long): Int
 
+    fun observeEntryCountByMineralId(): Flow<Map<Long, Int>>
+
     suspend fun getFirstPhotoUriForMineral(mineralId: Long): String?
     fun observeFirstPhotoUriByMineralId(): Flow<Map<Long, String?>>
 }
