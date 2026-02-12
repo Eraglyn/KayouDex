@@ -25,7 +25,7 @@ data class CollectionEntry(
     val color: String?,
     val cutState: CutState,
     val cutShape: String?,
-    val fantasyNotch: Boolean,
+    val provenance: String?,
     val createdAt: Long
 )
 
@@ -44,5 +44,5 @@ data class CollectionEntryCreate(
     val color: String?,
     val cutState: CutState,
     val cutShape: String?,
-    val fantasyNotch: Boolean
+    val provenance: String?
 )

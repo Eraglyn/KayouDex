@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +36,7 @@ fun AddEntryDialog(
     var color by remember { mutableStateOf("") }
     var cutState by remember { mutableStateOf(CutState.RAW) }
     var cutShape by remember { mutableStateOf("") }
-    var fantasyNotch by remember { mutableStateOf(false) }
+    var provenance by remember { mutableStateOf("") }
     var photoUri by remember { mutableStateOf("") }
 
     var formError by remember { mutableStateOf<String?>(null) }
@@ -69,16 +68,13 @@ fun AddEntryDialog(
                     enabled = cutState == CutState.CUT
                 )
 
-                Row(
+                OutlinedTextField(
+                    value = provenance,
+                    onValueChange = { provenance = it },
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Entaille fantaisie", modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = fantasyNotch,
-                        onCheckedChange = { fantasyNotch = it }
-                    )
-                }
+                    label = { Text("Provenance") },
+                    singleLine = true
+                )
 
                 OutlinedTextField(
                     value = photoUri,
@@ -108,7 +104,7 @@ fun AddEntryDialog(
                             color = color.trim().ifBlank { null },
                             cutState = cutState,
                             cutShape = cutShape.trim().ifBlank { null },
-                            fantasyNotch = fantasyNotch
+                            provenance = provenance.trim().ifBlank { null }
                         )
                     )
                 }
@@ -133,7 +129,7 @@ fun EditEntryDialog(
     var color by remember { mutableStateOf(entry.color.orEmpty()) }
     var cutState by remember { mutableStateOf(entry.cutState) }
     var cutShape by remember { mutableStateOf(entry.cutShape.orEmpty()) }
-    var fantasyNotch by remember { mutableStateOf(entry.fantasyNotch) }
+    var provenance by remember { mutableStateOf(entry.provenance.orEmpty()) }
     var photoUri by remember { mutableStateOf(entry.photoUri.orEmpty()) }
 
     var formError by remember { mutableStateOf<String?>(null) }
@@ -170,16 +166,13 @@ fun EditEntryDialog(
                     enabled = cutState == CutState.CUT
                 )
 
-                Row(
+                OutlinedTextField(
+                    value = provenance,
+                    onValueChange = { provenance = it },
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Entaille fantaisie", modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = fantasyNotch,
-                        onCheckedChange = { fantasyNotch = it }
-                    )
-                }
+                    label = { Text("Provenance") },
+                    singleLine = true
+                )
 
                 OutlinedTextField(
                     value = photoUri,
@@ -208,7 +201,7 @@ fun EditEntryDialog(
                             color = color.trim().ifBlank { null },
                             cutState = cutState,
                             cutShape = cutShape.trim().ifBlank { null },
-                            fantasyNotch = fantasyNotch
+                            provenance = provenance.trim().ifBlank { null }
                         )
                     )
                 }

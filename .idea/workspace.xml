@@ -10,32 +10,20 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="5613a3ca-4033-4a51-99af-4cdd58a1736e" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.agent.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.ask.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.edit.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.kotlin/errors/errors-1770902806189.log" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Shape.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/copilot.data.migration.ask2agent.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.kotlin/errors/errors-1770911742897.log" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.gradle/buildOutputCleanup/outputFiles.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/buildOutputCleanup/outputFiles.bin" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/file-system.probe" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/file-system.probe" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/caches/deviceStreaming.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/caches/deviceStreaming.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/deploymentTargetSelector.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/deploymentTargetSelector.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/MainActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/MainActivity.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/common/AppError.kt" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/common/Result.kt" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/KayouRepositoryImpl.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/KayouRepositoryImpl.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/local/Dao.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/local/Dao.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/domain/KayouRepository.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/domain/KayouRepository.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/home/HomeScreen.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/home/HomeScreen.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/home/HomeViewModel.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/home/HomeViewModel.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/Mappers.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/Mappers.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/local/Entities.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/local/Entities.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/local/KayouDexDatabase.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/data/local/KayouDexDatabase.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/domain/Model.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/domain/Model.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/MineralDetailScreen.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/MineralDetailScreen.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/components/EntryDialogs.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/components/EntryDialogs.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/components/EntryItem.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/components/EntryItem.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Color.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Color.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Theme.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Theme.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Type.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/fr/eraglyn/kayoudex/ui/theme/Type.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/res/drawable/inconnu.png" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/res/drawable/inconnu.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/res/raw/minerals.json" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/res/raw/minerals.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 @Database(
     entities = [FamilyEntity::class, MineralEntity::class, EntryEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class KayouDexDatabase : RoomDatabase() {

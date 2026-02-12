@@ -59,6 +59,6 @@ data class EntryEntity(
     val color: String? = null,
     @ColumnInfo(name = "cut_state") val cutState: String = "RAW", // RAW / CUT
     @ColumnInfo(name = "cut_shape") val cutShape: String? = null, // obligatoire si CUT (règle métier côté repo)
-    @ColumnInfo(name = "fantasy_notch") val fantasyNotch: Boolean = false,
+    @ColumnInfo(name = "provenance") val provenance: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long = System.currentTimeMillis()
 )

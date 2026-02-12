@@ -74,7 +74,7 @@ fun EntryItem(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = "Entaille fantaisie : ${if (entry.fantasyNotch) "Oui" else "Non"}",
+                    text = "Provenance : ${entry.provenance?.takeIf { it.isNotBlank() } ?: "N/A"}",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(

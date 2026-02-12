@@ -115,7 +115,7 @@ class KayouRepositoryImpl(
             color = create.color?.trim().takeUnless { it.isNullOrBlank() },
             cutState = create.cutState.name,
             cutShape = create.cutShape?.trim().takeUnless { it.isNullOrBlank() },
-            fantasyNotch = create.fantasyNotch,
+            provenance = create.provenance?.trim().takeUnless { it.isNullOrBlank() },
             createdAt = System.currentTimeMillis()
         )
         return entryDao.insert(entity)

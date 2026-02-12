@@ -249,13 +249,13 @@ fun MineralDetailScreen(
                             Text(f?.color ?: "N/A", style = MaterialTheme.typography.bodySmall)
                             Text(
                                 when (f?.cutState) {
-                                    CutState.CUT -> "Taillée"
+                                    CutState.CUT -> f.cutShape ?: "Taillée"
                                     CutState.RAW -> "Brute"
                                     null -> "N/A"
                                 },
                                 style = MaterialTheme.typography.bodySmall
                             )
-                            Text(f?.cutShape ?: "N/A", style = MaterialTheme.typography.bodySmall)
+                            Text(f?.provenance ?: "N/A", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
