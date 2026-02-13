@@ -170,6 +170,12 @@ fun MineralDetailScreen(
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.SemiBold)
                         )
+                        Spacer(Modifier.size(8.dp))
+                        Image(
+                            painter = painterResource(id = R.drawable.geode_icon),
+                            contentDescription = "Icône géode",
+                            modifier = Modifier.size(32.dp)
+                        )
                     }
                 },
                 navigationIcon = {
