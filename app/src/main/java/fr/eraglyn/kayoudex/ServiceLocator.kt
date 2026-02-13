@@ -66,6 +66,7 @@ object ServiceLocator {
     private fun buildRepository(context: Context): KayouRepository {
         val db = KayouDexDatabase.getInstance(context)
         return KayouRepositoryImpl(
+            context = context.applicationContext,
             familyDao = db.familyDao(),
             mineralDao = db.mineralDao(),
             entryDao = db.entryDao()

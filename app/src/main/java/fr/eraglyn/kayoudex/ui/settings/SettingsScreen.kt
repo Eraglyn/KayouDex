@@ -47,7 +47,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.eraglyn.kayoudex.BuildConfig
 import fr.eraglyn.kayoudex.R
 import fr.eraglyn.kayoudex.ServiceLocator
-import fr.eraglyn.kayoudex.ui.theme.AmethystPurple
 
 /**
  * Ecran des paramètres de l'application.
@@ -121,7 +120,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = AmethystPurple
+                    containerColor = MaterialTheme.colorScheme.primary
                 ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -178,7 +177,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
 
             // Section Base de données
-            SettingsSection(title = "Base de donnees") {
+            SettingsSection(title = "Base de données") {
                 Text(
                     text = "Statistiques de la collection",
                     style = MaterialTheme.typography.titleMedium,
@@ -189,16 +188,35 @@ fun SettingsScreen(onBack: () -> Unit) {
                 StatisticRow("Mineraux", "${uiState.totalMinerals}")
                 StatisticRow("Specimens", "${uiState.totalEntries}")
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Bouton pour réinitialiser avec les données par défaut
                 Button(
                     onClick = { viewModel.showResetConfirmation() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    ),
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !uiState.isResetting
+                    enabled = !uiState.isClearing && !uiState.isResetting
                 ) {
                     if (uiState.isResetting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .width(20.dp)
+                                .height(20.dp),
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text("Reinitialiser avec donnees par defaut")
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Bouton pour vider la base de données
+                Button(
+                    onClick = { viewModel.showClearConfirmation() },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !uiState.isClearing && !uiState.isResetting
+                ) {
+                    if (uiState.isClearing) {
                         CircularProgressIndicator(
                             modifier = Modifier
                                 .width(20.dp)
@@ -207,7 +225,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text("Reinitialiser la base")
+                    Text("Vider la base de donnees")
                 }
             }
 
@@ -242,23 +260,53 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    // Dialog de confirmation de réinitialisation
-    if (uiState.showResetConfirmation) {
+    // Dialog de confirmation de vidage
+    if (uiState.showClearConfirmation) {
         AlertDialog(
-            onDismissRequest = { viewModel.hideResetConfirmation() },
-            title = { Text("Reinitialiser la base de donnees") },
+            onDismissRequest = { viewModel.hideClearConfirmation() },
+            title = { Text("Vider la base de donnees") },
             text = {
                 Text(
                     "Cette action supprimera definitivement toutes les donnees de l'application " +
-                            "(familles, mineraux et specimens). Cette action est irreversible.\n\n" +
+                            "(familles, mineraux et specimens). La base sera completement vide.\n\n" +
                             "Etes-vous sur de vouloir continuer ?"
                 )
             },
             confirmButton = {
                 TextButton(
-                    onClick = { viewModel.resetDatabase() },
+                    onClick = { viewModel.clearDatabase() },
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Vider")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.hideClearConfirmation() }) {
+                    Text("Annuler")
+                }
+            }
+        )
+    }
+
+    // Dialog de confirmation de réinitialisation
+    if (uiState.showResetConfirmation) {
+        AlertDialog(
+            onDismissRequest = { viewModel.hideResetConfirmation() },
+            title = { Text("Reinitialiser avec les donnees par defaut") },
+            text = {
+                Text(
+                    "Cette action supprimera definitivement toutes vos donnees personnelles " +
+                            "et rechargera la base avec les mineraux par defaut du fichier JSON.\n\n" +
+                            "Etes-vous sur de vouloir continuer ?"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.resetDatabaseWithDefaults() },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
                     Text("Reinitialiser")
@@ -297,7 +345,7 @@ private fun SettingsSection(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = AmethystPurple
+                color = MaterialTheme.colorScheme.primary
             )
             HorizontalDivider()
             content()
@@ -329,7 +377,7 @@ private fun PhotoQualityOption(
             selected = currentQuality == qualityValue,
             onClick = onSelect,
             colors = RadioButtonDefaults.colors(
-                selectedColor = AmethystPurple,
+                selectedColor = MaterialTheme.colorScheme.primary,
                 unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         )
@@ -380,7 +428,7 @@ private fun StatisticRow(label: String, value: String) {
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
-            color = AmethystPurple
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }

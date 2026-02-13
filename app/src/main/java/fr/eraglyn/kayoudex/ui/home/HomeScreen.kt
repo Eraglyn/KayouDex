@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.LocalContentColor
 import fr.eraglyn.kayoudex.R
 import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.domain.Mineral
@@ -55,7 +56,6 @@ import fr.eraglyn.kayoudex.ui.home.components.AddMineralDialog
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralForm
 import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
 import fr.eraglyn.kayoudex.ui.components.MineralPhotoDisplay
-import fr.eraglyn.kayoudex.ui.theme.AmethystPurple
 import fr.eraglyn.kayoudex.ui.theme.CollectedFamilyDark
 import fr.eraglyn.kayoudex.ui.theme.CollectedFamilyLight
 import fr.eraglyn.kayoudex.ui.theme.CollectedMineralDark
@@ -79,7 +79,6 @@ fun HomeRoute(
         onToggleDeleteMode = vm::toggleDeleteMode,
         onToggleSelection = vm::toggleSelection,
         onDeleteSelected = vm::deleteSelectedMinerals,
-        onDeleteAll = vm::deleteAllMinerals,
         onDismissError = vm::clearError,
         onAddMineral = vm::addMineral
     )
@@ -94,11 +93,9 @@ fun HomeScreen(
     onToggleDeleteMode: () -> Unit,
     onToggleSelection: (Long) -> Unit,
     onDeleteSelected: () -> Unit,
-    onDeleteAll: () -> Unit,
     onDismissError: () -> Unit,
     onAddMineral: (String, String, String, Double?, Double?, Double?) -> Unit
 ) {
-    var showDeleteAllDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var showAddMineralDialog by remember { mutableStateOf(false) }
 
@@ -125,16 +122,6 @@ fun HomeScreen(
         onDismiss = { showDeleteConfirmDialog = false }
     )
 
-    ConfirmDeleteDialog(
-        visible = showDeleteAllDialog,
-        title = "Confirmer la suppression",
-        message = "Supprimer tous les minéraux ?",
-        onConfirm = {
-            onDeleteAll()
-            showDeleteAllDialog = false
-        },
-        onDismiss = { showDeleteAllDialog = false }
-    )
 
     AddMineralDialog(
         visible = showAddMineralDialog,
@@ -182,7 +169,7 @@ fun HomeScreen(
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = AmethystPurple,
+                    containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     actionIconContentColor = MaterialTheme.colorScheme.onPrimary
                 )
@@ -211,7 +198,15 @@ fun HomeScreen(
                         Icon(Icons.Default.Add, contentDescription = "Ajouter un minéral")
                     }
                     IconButton(onClick = onToggleDeleteMode) {
-                        Icon(Icons.Default.Delete, contentDescription = "Mode suppression")
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Mode suppression",
+                            tint = if (state.isDeleteMode) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                LocalContentColor.current
+                            }
+                        )
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Paramètres")
@@ -221,23 +216,12 @@ fun HomeScreen(
 
             if (state.isDeleteMode) {
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Button(
+                    onClick = { showDeleteConfirmDialog = true },
+                    enabled = state.selectedForDeletion.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Button(
-                        onClick = { showDeleteConfirmDialog = true },
-                        enabled = state.selectedForDeletion.isNotEmpty(),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Supprimer sélection")
-                    }
-                    Button(
-                        onClick = { showDeleteAllDialog = true },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Tout supprimer")
-                    }
+                    Text("Supprimer sélection")
                 }
             }
 

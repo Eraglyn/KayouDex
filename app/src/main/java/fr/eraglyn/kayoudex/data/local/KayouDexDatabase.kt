@@ -47,6 +47,14 @@ abstract class KayouDexDatabase : RoomDatabase() {
                 instance
             }
         }
+
+        /**
+         * Charge les données par défaut depuis le fichier JSON.
+         * Peut être appelée manuellement pour réinitialiser la base avec les données par défaut.
+         */
+        suspend fun loadDefaultData(context: Context) {
+            prepopulateFromJson(context, R.raw.minerals)
+        }
     }
 }
 
@@ -64,25 +72,25 @@ private class PrepopulateCallback(
     private val appContext: Context
 ) : RoomDatabase.Callback() {
 
-//    override fun onCreate(db: SupportSQLiteDatabase) {
-//        super.onCreate(db)
-//        // Import au 1er lancement de la DB
-//        CoroutineScope(Dispatchers.IO).launch {
-//            runCatching {
-//                prepopulateFromJson(appContext, R.raw.minerals)
-//            }.onFailure {
-//                // volontairement silencieux ici; en prod tu peux logger
-//            }
-//        }
-//    }
+    override fun onCreate(db: SupportSQLiteDatabase) {
+        super.onCreate(db)
+        // Import au 1er lancement de la DB
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching {
+                prepopulateFromJson(appContext, R.raw.minerals)
+            }.onFailure {
+                // volontairement silencieux ici; en prod tu peux logger
+            }
+        }
+    }
 
     // Si tu veux ré-import à CHAQUE ouverture, décommente:
-     override fun onOpen(db: SupportSQLiteDatabase) {
-         super.onOpen(db)
-         CoroutineScope(Dispatchers.IO).launch {
-             runCatching { prepopulateFromJson(appContext, R.raw.minerals) }.onFailure { Log.d("ImportJson","Erreur onOpenJson") }
-         }
-     }
+//     override fun onOpen(db: SupportSQLiteDatabase) {
+//         super.onOpen(db)
+//         CoroutineScope(Dispatchers.IO).launch {
+//             runCatching { prepopulateFromJson(appContext, R.raw.minerals) }.onFailure { Log.d("ImportJson","Erreur onOpenJson") }
+//         }
+//     }
 }
 
 private suspend fun prepopulateFromJson(context: Context, @RawRes rawResId: Int) {

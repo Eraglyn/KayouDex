@@ -1,10 +1,12 @@
 package fr.eraglyn.kayoudex.data
 
+import android.content.Context
 import fr.eraglyn.kayoudex.data.local.EntryDao
 import fr.eraglyn.kayoudex.data.local.EntryEntity
 import fr.eraglyn.kayoudex.data.local.FamilyDao
 import fr.eraglyn.kayoudex.data.local.FamilyEntity
 import fr.eraglyn.kayoudex.data.local.FirstPhotoCreatedAtRow
+import fr.eraglyn.kayoudex.data.local.KayouDexDatabase
 import fr.eraglyn.kayoudex.data.local.MineralDao
 import fr.eraglyn.kayoudex.data.local.MineralEntity
 import fr.eraglyn.kayoudex.domain.CollectionEntry
@@ -132,6 +134,7 @@ import java.util.Locale
  * @see MineralDetailViewModel
  */
 class KayouRepositoryImpl(
+    private val context: Context,
     private val familyDao: FamilyDao,
     private val mineralDao: MineralDao,
     private val entryDao: EntryDao,
@@ -297,8 +300,8 @@ class KayouRepositoryImpl(
 
     override suspend fun countEntries(): Int = entryDao.countAll()
 
-    override suspend fun resetDatabase() {
-        // 1. Récupérer toutes les entrées pour supprimer leurs photos
+    override suspend fun clearDatabase() {
+        // 1. Récupérer toutes les entrées pour supprimer leurs photos du stockage interne
         val allEntries = entryDao.getAllEntries()
         allEntries.forEach { entry ->
             entry.photoUri?.let { photoUri ->
@@ -306,10 +309,23 @@ class KayouRepositoryImpl(
             }
         }
 
-        // 2. Supprimer toutes les données (cascade supprimera tout)
-        familyDao.deleteAll()
-        mineralDao.deleteAll()
+        // 2. Supprimer toutes les données dans l'ordre inverse des dépendances
+        // IMPORTANT : Respecter les contraintes de clés étrangères :
+        // - EntryEntity → MineralEntity (CASCADE) : les entrées se suppriment auto avec leurs minéraux
+        // - MineralEntity → FamilyEntity (RESTRICT) : impossible de supprimer une famille avec des minéraux
+        //
+        // Ordre de suppression obligatoire : Entries → Minerals → Families
         entryDao.deleteAll()
+        mineralDao.deleteAll()
+        familyDao.deleteAll()
+    }
+
+    override suspend fun resetDatabaseWithDefaults() {
+        // 1. Vider complètement la base de données
+        clearDatabase()
+
+        // 2. Recharger les données par défaut depuis le fichier JSON
+        KayouDexDatabase.loadDefaultData(context)
     }
 }
 

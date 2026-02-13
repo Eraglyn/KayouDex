@@ -52,7 +52,6 @@ import fr.eraglyn.kayoudex.ui.mineral.components.EditEntryDialog
 import fr.eraglyn.kayoudex.ui.mineral.components.EntryItem
 import fr.eraglyn.kayoudex.ui.mineral.components.MineralDetailDialog
 import fr.eraglyn.kayoudex.ui.mineral.components.MineralPhoto
-import fr.eraglyn.kayoudex.ui.theme.AmethystPurple
 
 @Composable
 fun MineralDetailRoute(
@@ -184,7 +183,7 @@ fun MineralDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = AmethystPurple,
+                    containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
                 )

@@ -115,15 +115,35 @@ class SettingsViewModel(
     }
 
     /**
-     * Réinitialise complètement la base de données.
+     * Vide complètement la base de données.
      *
      * ATTENTION : Supprime toutes les données de manière irréversible.
      */
-    fun resetDatabase() {
+    fun clearDatabase() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isClearing = true)
+            try {
+                repository.clearDatabase()
+                loadStatistics() // Recharger les stats après vidage
+            } finally {
+                _uiState.value = _uiState.value.copy(
+                    isClearing = false,
+                    showClearConfirmation = false
+                )
+            }
+        }
+    }
+
+    /**
+     * Réinitialise la base de données avec les données par défaut.
+     *
+     * ATTENTION : Supprime toutes les données et recharge le fichier JSON par défaut.
+     */
+    fun resetDatabaseWithDefaults() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isResetting = true)
             try {
-                repository.resetDatabase()
+                repository.resetDatabaseWithDefaults()
                 loadStatistics() // Recharger les stats après reset
             } finally {
                 _uiState.value = _uiState.value.copy(
@@ -132,6 +152,20 @@ class SettingsViewModel(
                 )
             }
         }
+    }
+
+    /**
+     * Affiche la boîte de dialogue de confirmation de vidage.
+     */
+    fun showClearConfirmation() {
+        _uiState.value = _uiState.value.copy(showClearConfirmation = true)
+    }
+
+    /**
+     * Cache la boîte de dialogue de confirmation de vidage.
+     */
+    fun hideClearConfirmation() {
+        _uiState.value = _uiState.value.copy(showClearConfirmation = false)
     }
 
     /**
@@ -157,8 +191,10 @@ class SettingsViewModel(
  * @property totalMinerals Nombre total de minéraux dans le référentiel
  * @property totalEntries Nombre total de spécimens dans la collection
  * @property storageUsedMB Espace disque utilisé par les photos (en MB)
+ * @property isClearing Indique si un vidage de la base est en cours
  * @property isResetting Indique si une réinitialisation est en cours
- * @property showResetConfirmation Affiche la boîte de dialogue de confirmation
+ * @property showClearConfirmation Affiche la boîte de dialogue de confirmation de vidage
+ * @property showResetConfirmation Affiche la boîte de dialogue de confirmation de réinitialisation
  */
 data class SettingsUiState(
     val photoQuality: Int = SettingsDataStore.QUALITY_DEFAULT,
@@ -166,7 +202,9 @@ data class SettingsUiState(
     val totalMinerals: Int = 0,
     val totalEntries: Int = 0,
     val storageUsedMB: Long = 0,
+    val isClearing: Boolean = false,
     val isResetting: Boolean = false,
+    val showClearConfirmation: Boolean = false,
     val showResetConfirmation: Boolean = false
 )
 

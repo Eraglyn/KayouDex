@@ -194,19 +194,27 @@ interface KayouRepository {
     suspend fun countMinerals(): Int
 
     /**
-     * Compte le nombre total de spécimens dans la collection.
-     *
-     * @return Nombre total de spécimens
+     * Compte le nombre total d'entrées dans toutes les collections.
      */
     suspend fun countEntries(): Int
 
     /**
-     * Réinitialise complètement la base de données.
+     * Vide complètement la base de données.
      *
      * Supprime toutes les familles, minéraux et spécimens.
      * Les photos associées sont également supprimées du stockage interne.
      *
      * ATTENTION : Cette action est irréversible !
      */
-    suspend fun resetDatabase()
+    suspend fun clearDatabase()
+
+    /**
+     * Réinitialise la base de données avec les données par défaut.
+     *
+     * Vide d'abord complètement la base, puis la repeuple avec les données
+     * du fichier minerals.json (comme au premier lancement de l'application).
+     *
+     * ATTENTION : Cette action est irréversible et supprime toutes les données personnelles !
+     */
+    suspend fun resetDatabaseWithDefaults()
 }
