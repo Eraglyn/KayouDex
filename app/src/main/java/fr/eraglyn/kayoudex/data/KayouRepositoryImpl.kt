@@ -25,177 +25,111 @@ import kotlinx.coroutines.flow.onStart
 import java.util.Locale
 
 /**
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * KayouRepositoryImpl - Implémentation du Repository (Couche Data)
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * Implémentation du Repository pour la gestion des données de l'application.
  *
- * RESPONSABILITÉ :
- * - Implémenter l'interface KayouRepository définie dans la couche Domain
+ * Cette classe orchestre les appels aux DAOs Room, applique les règles métier,
+ * et convertit les entités de base de données en modèles métier.
+ *
+ * ## Responsabilités
+ * - Implémenter l'interface [KayouRepository] définie dans la couche Domain
  * - Orchestrer les appels aux DAOs (FamilyDao, MineralDao, EntryDao)
  * - Convertir les Entities en Domain Models via Mappers
  * - Appliquer les règles métier (validation, normalisation)
  * - Gérer les opérations complexes (création famille automatique, suppression cascade photos)
  *
- * ARCHITECTURE :
+ * ## Architecture
  * Fait partie de la couche DATA (Clean Architecture)
- * - Dépend de : Room DAOs, Entities, Mappers, PhotoManager
- * - Implémente : KayouRepository (interface Domain)
- * - Utilisé par : ViewModels via ServiceLocator
+ * - Dépend de : Room DAOs, Entities, Mappers, [PhotoManager]
+ * - Implémente : [KayouRepository] (interface Domain)
+ * - Utilisé par : ViewModels via [ServiceLocator]
  *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * PIPELINE GÉNÉRAL :
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ## Pipeline général
  *
- * LECTURE :
- * ViewModel → Repository → DAO → Room DB
- *                ↓
- *           [Mapper]
- *                ↓
- *         Domain Model
- *                ↓
- *           ViewModel
+ * ### Lecture
+ * ViewModel → Repository → DAO → Room DB → [Mapper] → Domain Model → ViewModel
  *
- * ÉCRITURE :
- * ViewModel → Repository → [Validation] → [Mapper] → DAO → Room DB
- *                              ↓
- *                      [Règles métier]
- *                      [Normalisation]
+ * ### Écriture
+ * ViewModel → Repository → [Validation] → [Règles métier] → [Normalisation] → [Mapper] → DAO → Room DB
  *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * MÉTHODES IMPLÉMENTÉES ET LEUR PIPELINE :
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ## Méthodes principales
  *
- * ┌─────────────────────────────────────────────────────────────┐
- * │ OBSERVATIONS RÉACTIVES (Flow)                               │
- * └─────────────────────────────────────────────────────────────┘
+ * ### Observations réactives (Flow)
+ * - `observeFamilies()` : Observe toutes les familles
+ * - `observeMinerals()` : Observe tous les minéraux avec jointure des noms de famille
+ * - `observeMineralsByFamily(familyId)` : Observe les minéraux d'une famille
+ * - `observeEntriesByMineral(mineralId)` : Observe les spécimens d'un minéral
+ * - `observeCollectedMineralCount()` : Compte les minéraux ayant au moins un spécimen
+ * - `observeCollectedMineralIds()` : Liste des IDs des minéraux collectés
+ * - `observeFirstPhotoUriByMineralId()` : Map optimisée (mineralId → première photo)
+ * - `observeEntryCountByMineralId()` : Map optimisée (mineralId → nombre de spécimens)
  *
- * 1. observeFamilies()
- *    familyDao.observeFamilies() → map(toDomain) → Flow<List<Family>>
+ * ### Lectures ponctuelles (suspend)
+ * - `getMineralById(id)` : Récupère un minéral par son ID
+ * - `getEntryById(id)` : Récupère une entrée par son ID
+ * - `countEntriesForMineral(mineralId)` : Compte les spécimens d'un minéral
+ * - `getFirstPhotoUriForMineral(mineralId)` : Première photo d'un minéral
  *
- * 2. observeMinerals()
- *    combine(mineralDao, familyDao) → jointure familyName → Flow<List<Mineral>>
+ * ### Écritures (suspend)
+ * - `addMineral(create)` : Crée un minéral (et sa famille si nécessaire)
+ * - `deleteMineral(id)` : Supprime un minéral (CASCADE supprime les spécimens)
+ * - `deleteAllMinerals()` : Supprime tous les minéraux
+ * - `addEntry(create)` : Ajoute un spécimen avec validation
+ * - `updateEntry(entry)` : Met à jour un spécimen avec validation
+ * - `deleteEntry(id)` : Supprime un spécimen (+ photo associée)
  *
- * 3. observeMineralsByFamily(familyId)
- *    combine(mineralDao.byFamily, familyDao) → Flow<List<Mineral>>
+ * ## Règles métier implémentées
  *
- * 4. observeEntriesByMineral(mineralId)
- *    entryDao.observeEntriesByMineral() → map(toDomain) → Flow<List<CollectionEntry>>
+ * ### Validation des entrées
+ * - `validateEntry()` : Vérifie que si cutState = CUT, alors cutShape est obligatoire
+ * - Lance une exception si validation échoue
  *
- * 5. observeCollectedMineralCount()
- *    entryDao.observeCollectedMineralCount() → Flow<Int>
+ * ### Normalisation des noms
+ * - `normalizeName()` : Première lettre majuscule, espaces uniques, trim
+ * - Utilisé avant toute comparaison ou recherche de nom
  *
- * 6. observeCollectedMineralIds()
- *    entryDao.observeCollectedMineralIds() → map(toSet) → Flow<Set<Long>>
+ * ### Création automatique de famille
+ * - `addMineral()` : Si la famille n'existe pas, elle est créée automatiquement
+ * - Évite les erreurs de FK et simplifie l'UI
  *
- * 7. observeFirstPhotoUriByMineralId() [OPTIMISÉ]
- *    entryDao.observeFirstPhotoCreatedAtByMineral()
- *    → resolveFirstPhotoUris() [batch loading]
- *    → Flow<Map<Long, String?>>
+ * ### Suppression en cascade des photos
+ * - `deleteEntry()` : Supprime la photo du système de fichiers via [PhotoManager]
+ * - Évite les fichiers orphelins
  *
- * 8. observeEntryCountByMineralId() [OPTIMISÉ]
- *    entryDao.observeEntryCountByMineral()
- *    → map(toMap) → distinctUntilChanged
- *    → Flow<Map<Long, Int>>
+ * ### Nettoyage des champs
+ * - Tous les champs String sont trim() avant insertion
+ * - Les champs vides sont convertis en null pour économiser l'espace
  *
- * ┌─────────────────────────────────────────────────────────────┐
- * │ LECTURES PONCTUELLES (suspend)                              │
- * └─────────────────────────────────────────────────────────────┘
+ * ## Optimisations
  *
- * 9. getMineralById(id)
- *    mineralDao.getById() + familyDao join → toDomain → Mineral?
+ * ### Batch photo loading
+ * - `resolveFirstPhotoUris()` : Charge toutes les premières photos en 2 requêtes au lieu de N
+ * - Utilise `observeFirstPhotoCreatedAtByMineral()` pour grouper les requêtes
+ * - Au lieu de N requêtes : 1 GROUP BY + N requêtes ciblées (optimisées par index)
  *
- * 10. getEntryById(id)
- *     entryDao.getById() → toDomain → CollectionEntry?
+ * ### Entry count grouping
+ * - 1 seule requête SQL avec GROUP BY au lieu de N requêtes COUNT
  *
- * 11. countEntriesForMineral(mineralId)
- *     entryDao.countByMineral() → Int
+ * ### Jointures optimisées
+ * - Les observations de minéraux font une jointure avec les familles côté Repository
+ * - Évite N+1 requêtes pour récupérer les noms de famille
  *
- * 12. getFirstPhotoUriForMineral(mineralId)
- *     entryDao.getFirstNonNullPhotoUriByMineral() → String?
+ * ### Flow distinctUntilChanged
+ * - Évite les recompositions UI inutiles si les données n'ont pas changé
  *
- * ┌─────────────────────────────────────────────────────────────┐
- * │ ÉCRITURES (suspend) - AVEC RÈGLES MÉTIER                    │
- * └─────────────────────────────────────────────────────────────┘
+ * ### onStart avec valeur vide
+ * - Émet immédiatement une valeur vide pour éviter le lag UI
  *
- * 13. addMineral(create: MineralCreate) → Long
- *     Pipeline :
- *     a) normalizeName() : "QUARTZ" → "Quartz"
- *     b) Validation : nom et famille non vides
- *     c) familyDao.getByName() : cherche famille existante
- *     d) Si absente : familyDao.insert(nouvelle famille)
- *     e) mineralDao.insert() : crée le minéral
- *     f) Retourne mineralId
+ * @param familyDao DAO pour les opérations sur les familles
+ * @param mineralDao DAO pour les opérations sur les minéraux
+ * @param entryDao DAO pour les opérations sur les spécimens
  *
- * 14. deleteMineral(id)
- *     mineralDao.deleteById() → CASCADE supprime les entrées automatiquement
- *
- * 15. deleteAllMinerals()
- *     mineralDao.deleteAll()
- *
- * 16. addEntry(create: CollectionEntryCreate) → Long
- *     Pipeline :
- *     a) validateEntry() : si CUT, cutShape obligatoire
- *     b) Trim et normalisation des champs
- *     c) entryDao.insert()
- *     d) Retourne entryId
- *
- * 17. updateEntry(entry: CollectionEntry)
- *     Pipeline :
- *     a) validateEntry()
- *     b) toEntity()
- *     c) entryDao.update()
- *
- * 18. deleteEntry(id)
- *     Pipeline :
- *     a) entryDao.getById() : récupère l'entrée
- *     b) entryDao.deleteById()
- *     c) PhotoManager.deletePhoto() : supprime la photo du stockage interne
- *
- * ┌─────────────────────────────────────────────────────────────┐
- * │ RÈGLES MÉTIER IMPLÉMENTÉES                                  │
- * └─────────────────────────────────────────────────────────────┘
- *
- * - validateEntry() : Si cutState = CUT, cutShape obligatoire
- * - normalizeName() : Normalise les noms (première lettre majuscule, espaces uniques)
- * - Famille auto-créée : Si famille inexistante lors de addMineral(), elle est créée
- * - Photo cascade delete : Suppression de la photo sur deleteEntry()
- * - Trim automatique : Tous les champs String sont trim() avant insertion
- * - Champs vides → null : Les champs vides sont convertis en null pour économiser l'espace
- *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * OPTIMISATIONS :
- * ═══════════════════════════════════════════════════════════════════════════════════════
- *
- * 1. BATCH PHOTO LOADING (resolveFirstPhotoUris)
- *    Au lieu de N requêtes :
- *    for (mineral in minerals) { getFirstPhoto(mineral.id) }
- *
- *    On fait 2 requêtes :
- *    - 1 requête GROUP BY pour récupérer (mineralId, firstCreatedAt)
- *    - N requêtes ciblées avec WHERE mineral_id AND created_at (optimisé par index)
- *
- * 2. ENTRY COUNT GROUPING
- *    1 seule requête SQL avec GROUP BY au lieu de N requêtes COUNT
- *
- * 3. DISTINCT UNTIL CHANGED
- *    Évite les réémissions inutiles si les données n'ont pas changé
- *
- * 4. ON START EMPTY MAP
- *    Émet immédiatement une valeur vide pour éviter le lag UI
- *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * DÉPENDANCES :
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * - FamilyDao, MineralDao, EntryDao : Accès base de données
- * - Mappers.kt : Conversions Entity ↔ Domain
- * - PhotoManager : Gestion des fichiers photos
- * - Coroutines Flow : Programmation réactive
- *
- * UTILISÉ PAR :
- * - HomeViewModel
- * - MineralDetailViewModel
- * (via ServiceLocator.provideRepository)
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * @see KayouRepository
+ * @see FamilyDao
+ * @see MineralDao
+ * @see EntryDao
+ * @see PhotoManager
+ * @see HomeViewModel
+ * @see MineralDetailViewModel
  */
 class KayouRepositoryImpl(
     private val familyDao: FamilyDao,
@@ -319,12 +253,35 @@ class KayouRepositoryImpl(
             .distinctUntilChanged()
             .onStart { emit(emptyMap()) }
 
+    /**
+     * Valide qu'une entrée de collection respecte les règles métier.
+     *
+     * Règle : Si cutState = CUT, alors cutShape doit être renseigné.
+     *
+     * @param cutState État du spécimen (RAW ou CUT)
+     * @param cutShape Forme de taille (obligatoire si CUT)
+     * @throws IllegalArgumentException Si la validation échoue
+     */
     private fun validateEntry(cutState: CutState, cutShape: String?) {
         if (cutState == CutState.CUT && cutShape.isNullOrBlank()) {
             throw IllegalArgumentException("La forme est obligatoire pour une pierre taillée.")
         }
     }
 
+    /**
+     * Normalise un nom pour éviter les doublons.
+     *
+     * Transformations appliquées :
+     * - Trim des espaces
+     * - Remplacement des espaces multiples par un seul espace
+     * - Conversion en minuscules
+     * - Première lettre en majuscule
+     *
+     * Exemple : " QUARTZ  ROSE " → "Quartz rose"
+     *
+     * @param input Nom à normaliser
+     * @return Nom normalisé
+     */
     private fun normalizeName(input: String): String =
         input.trim()
             .replace("\\s+".toRegex(), " ")
@@ -332,6 +289,15 @@ class KayouRepositoryImpl(
             .replaceFirstChar { c -> c.titlecase(Locale.ROOT) }
 }
 
+/**
+ * Fonction d'extension pour résoudre les URIs des premières photos en batch.
+ *
+ * Optimisation : Au lieu de N requêtes SQL (une par minéral), cette fonction
+ * effectue N requêtes ciblées sur la base des timestamps déjà groupés.
+ *
+ * @param entryDao DAO pour accéder aux entrées
+ * @return Flow d'une Map associant chaque mineralId à son URI de première photo
+ */
 private fun Flow<List<FirstPhotoCreatedAtRow>>.resolveFirstPhotoUris(
     entryDao: EntryDao
 ): Flow<Map<Long, String?>> = flow {

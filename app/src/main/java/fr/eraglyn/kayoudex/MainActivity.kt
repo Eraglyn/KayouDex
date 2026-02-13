@@ -11,31 +11,30 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * MainActivity - Point d'entrée de l'application
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * Point d'entrée principal de l'application Android.
  *
- * RESPONSABILITÉ :
+ * Cette activité initialise l'interface utilisateur avec Jetpack Compose et optimise
+ * le chargement initial de la base de données pour éviter les lags.
+ *
+ * ## Responsabilités
  * - Point d'entrée unique de l'application Android
  * - Initialisation de l'interface utilisateur avec Jetpack Compose
  * - Optimisation du chargement initial de la base de données
  *
- * PIPELINE :
- * 1. onCreate() : Démarre l'activité
+ * ## Pipeline
+ * 1. `onCreate()` : Démarre l'activité
  * 2. Pré-charge la base de données en arrière-plan (Dispatchers.IO) pour éviter le lag
- * 3. setContent() : Initialise l'UI Compose
- *    └─> KayouDexTheme : Applique le thème de l'application
- *        └─> AppNavigation : Configure la navigation entre les écrans
+ * 3. `setContent()` : Initialise l'UI Compose
+ *    - [KayouDexTheme] : Applique le thème de l'application
+ *      - [AppNavigation] : Configure la navigation entre les écrans
  *
- * OPTIMISATION :
+ * ## Optimisation
  * - Pré-ouverture de la DB avec une requête dummy pour forcer l'initialisation
  *   et éviter le délai lors du premier accès réel aux données
  *
- * DÉPENDANCES :
- * - KayouDexDatabase : Base de données Room
- * - AppNavigation : Système de navigation
- * - KayouDexTheme : Thème visuel
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * @see KayouDexDatabase
+ * @see AppNavigation
+ * @see KayouDexTheme
  */
 class MainActivity : ComponentActivity() {
 

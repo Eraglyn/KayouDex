@@ -9,79 +9,71 @@ import fr.eraglyn.kayoudex.domain.Family
 import fr.eraglyn.kayoudex.domain.Mineral
 
 /**
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * Mappers.kt - Conversions entre Entities (DB) et Domain Models
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * Fonctions de conversion entre les entités Room (couche DATA) et les modèles métier (couche DOMAIN).
  *
- * RESPONSABILITÉ :
+ * Ces mappers constituent un pont entre la base de données et la logique métier,
+ * permettant de maintenir une séparation claire entre les préoccupations.
+ *
+ * ## Responsabilités
  * - Convertir les entités Room (couche DATA) en modèles métier (couche DOMAIN)
  * - Convertir les modèles métier en entités Room pour l'écriture en DB
  * - Isoler les dépendances Room de la couche Domain
  *
- * ARCHITECTURE :
+ * ## Architecture
  * Pont entre la couche DATA et la couche DOMAIN (Clean Architecture)
- * - Utilisé par KayouRepositoryImpl lors de chaque lecture/écriture
+ * - Utilisé par [KayouRepositoryImpl] lors de chaque lecture/écriture
  * - Permet de changer la DB sans impacter le Domain
  * - Permet de changer les Domain Models sans impacter la DB
  *
- * MAPPERS IMPLÉMENTÉS :
+ * ## Mappers implémentés
  *
- * ┌─────────────────────────────────────────────────────────────┐
- * │ Entity → Domain (Lecture depuis DB)                         │
- * └─────────────────────────────────────────────────────────────┘
- * 1. FamilyEntity.toDomain() → Family
- *    - Conversion directe (même structure)
+ * ### Entity → Domain (Lecture depuis DB)
+ * - `FamilyEntity.toDomain()` → [Family] : Conversion directe
+ * - `MineralEntity.toDomain(familyName)` → [Mineral] : Ajoute le familyName (dénormalisation pour l'UI)
+ * - `EntryEntity.toDomain()` → [CollectionEntry] : Convertit cutState String → CutState enum
  *
- * 2. MineralEntity.toDomain(familyName) → Mineral
- *    - Ajoute le familyName (dénormalisation pour simplifier l'UI)
- *    - Le Repository fait une jointure Family pour récupérer le nom
+ * ### Domain → Entity (Écriture vers DB)
+ * - `Mineral.toEntity()` → [MineralEntity] : Enlève le familyName (relation FK suffit)
+ * - `CollectionEntry.toEntity()` → [EntryEntity] : Convertit CutState enum → String
  *
- * 3. EntryEntity.toDomain() → CollectionEntry
- *    - Convertit cutState String → CutState enum
- *    - "CUT" → CutState.CUT, sinon → CutState.RAW
+ * ## Pipeline d'utilisation
+ * - **Lecture** : Room DB → Entity → `toDomain()` → Domain Model → ViewModel → UI
+ * - **Écriture** : UI → ViewModel → Domain Model → `toEntity()` → Entity → Room DB
  *
- * ┌─────────────────────────────────────────────────────────────┐
- * │ Domain → Entity (Écriture vers DB)                          │
- * └─────────────────────────────────────────────────────────────┘
- * 4. Mineral.toEntity() → MineralEntity
- *    - Enlève le familyName (non stocké en DB, relation FK suffit)
- *
- * 5. CollectionEntry.toEntity() → EntryEntity
- *    - Convertit CutState enum → String pour stockage
- *    - CutState.CUT → "CUT", CutState.RAW → "RAW"
- *
- * PIPELINE D'UTILISATION :
- *
- * LECTURE :
- * Room DB → EntryEntity → [toDomain()] → CollectionEntry → ViewModel → UI
- *
- * ÉCRITURE :
- * UI → ViewModel → CollectionEntry → [toEntity()] → EntryEntity → Room DB
- *
- * AVANTAGES :
+ * ## Avantages
  * - Séparation des préoccupations (DB ≠ Business Logic)
  * - Facilite les tests (Domain Models simples, pas de dépendance Room)
  * - Permet d'ajouter des transformations métier (validation, formatage)
  * - Migration DB simplifiée (seuls les mappers changent)
  *
- * UTILISÉ PAR :
- * - KayouRepositoryImpl (toutes les méthodes de lecture/écriture)
- *
- * NOTE :
- * - Family n'a pas de mapper Entity→Domain car pas d'écriture utilisateur
- *   (les familles sont créées automatiquement via addMineral)
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * @see KayouRepositoryImpl
+ * @see FamilyEntity
+ * @see MineralEntity
+ * @see EntryEntity
+ * @see Family
+ * @see Mineral
+ * @see CollectionEntry
  */
 
-// ─────────────────────────────────────────────────────────────────────────────────────
-// MAPPERS : ENTITY → DOMAIN (Lecture depuis DB)
-// ─────────────────────────────────────────────────────────────────────────────────────
-
+/**
+ * Convertit une entité Family de la base de données en modèle métier.
+ *
+ * @return Instance de [Family] correspondante
+ */
 fun FamilyEntity.toDomain(): Family = Family(
     id = id,
     name = name
 )
 
+/**
+ * Convertit une entité Mineral de la base de données en modèle métier.
+ *
+ * Ajoute le nom de la famille en paramètre pour dénormaliser les données
+ * et simplifier l'affichage dans l'UI (évite une jointure dans la couche UI).
+ *
+ * @param familyName Nom de la famille du minéral
+ * @return Instance de [Mineral] correspondante avec le nom de famille
+ */
 fun MineralEntity.toDomain(familyName: String): Mineral = Mineral(
     id = id,
     name = name,
@@ -93,10 +85,13 @@ fun MineralEntity.toDomain(familyName: String): Mineral = Mineral(
     opticalIndex2 = opticalIndex2
 )
 
-// ─────────────────────────────────────────────────────────────────────────────────────
-// MAPPERS : DOMAIN → ENTITY (Écriture vers DB)
-// ─────────────────────────────────────────────────────────────────────────────────────
-
+/**
+ * Convertit un modèle métier Mineral en entité de base de données.
+ *
+ * Le nom de famille n'est pas stocké car la relation est gérée par clé étrangère.
+ *
+ * @return Instance de [MineralEntity] correspondante
+ */
 fun Mineral.toEntity(): MineralEntity = MineralEntity(
     id = id,
     name = name,
@@ -107,6 +102,13 @@ fun Mineral.toEntity(): MineralEntity = MineralEntity(
     opticalIndex2 = opticalIndex2
 )
 
+/**
+ * Convertit une entité CollectionEntry de la base de données en modèle métier.
+ *
+ * Convertit le champ cutState de String vers l'enum [CutState].
+ *
+ * @return Instance de [CollectionEntry] correspondante
+ */
 fun EntryEntity.toDomain(): CollectionEntry = CollectionEntry(
     id = id,
     mineralId = mineralId,
@@ -118,6 +120,13 @@ fun EntryEntity.toDomain(): CollectionEntry = CollectionEntry(
     createdAt = createdAt
 )
 
+/**
+ * Convertit un modèle métier CollectionEntry en entité de base de données.
+ *
+ * Convertit l'enum [CutState] en String pour le stockage en base de données.
+ *
+ * @return Instance de [EntryEntity] correspondante
+ */
 fun CollectionEntry.toEntity(): EntryEntity = EntryEntity(
     id = id,
     mineralId = mineralId,

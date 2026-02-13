@@ -1,5 +1,6 @@
 package fr.eraglyn.kayoudex.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -11,13 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,7 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -41,16 +43,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import fr.eraglyn.kayoudex.R
 import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.domain.Mineral
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralDialog
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralForm
 import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
 import fr.eraglyn.kayoudex.ui.components.MineralPhotoDisplay
+import fr.eraglyn.kayoudex.ui.theme.AmethystPurple
 import fr.eraglyn.kayoudex.ui.theme.CollectedFamilyDark
 import fr.eraglyn.kayoudex.ui.theme.CollectedFamilyLight
 import fr.eraglyn.kayoudex.ui.theme.CollectedMineralDark
@@ -150,29 +155,30 @@ fun HomeScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = {
-                    Text(
-                        text = "KayouDex \uD83E\uDEA8",
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.SemiBold)
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.geode_icon),
+                            contentDescription = "Icône géode",
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = "KayouDex",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.SemiBold)
+                        )
+                    }
                 },
-                actions = {
-                    IconButton(onClick = { showAddMineralDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Ajouter un minéral")
-                    }
-                    IconButton(onClick = onToggleDeleteMode) {
-                        Icon(Icons.Default.Delete, contentDescription = "Mode suppression")
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = "Paramètres")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = AmethystPurple,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary
                 )
             )
         }
@@ -183,9 +189,30 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            Text("Minéraux: ${state.totalCount}", style = MaterialTheme.typography.titleMedium)
-            Text("Collectés: ${state.collectedCount}", style = MaterialTheme.typography.bodyMedium)
-            Text("Familles: ${state.families.size}", style = MaterialTheme.typography.bodyMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Minéraux: ${state.totalCount}", style = MaterialTheme.typography.titleMedium)
+                    Text("Collectés: ${state.collectedCount}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Familles: ${state.families.size}", style = MaterialTheme.typography.bodyMedium)
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(onClick = { showAddMineralDialog = true }) {
+                        Icon(Icons.Default.Add, contentDescription = "Ajouter un minéral")
+                    }
+                    IconButton(onClick = onToggleDeleteMode) {
+                        Icon(Icons.Default.Delete, contentDescription = "Mode suppression")
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "Paramètres")
+                    }
+                }
+            }
 
             if (state.isDeleteMode) {
                 Spacer(Modifier.height(8.dp))
@@ -273,7 +300,7 @@ fun HomeScreen(
                                         imageVector = if (expanded) {
                                             Icons.Default.KeyboardArrowDown
                                         } else {
-                                            Icons.Default.KeyboardArrowRight
+                                            Icons.AutoMirrored.Filled.KeyboardArrowRight
                                         },
                                         contentDescription = null
                                     )
@@ -355,23 +382,19 @@ private fun MineralRow(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                MineralPhotoDisplay(
+                    photoUri = photoUri,
+                    size = 64.dp,
+                    cornerRadius = 8.dp
+                )
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "$entryCount",
+                    text = "$entryCount" + if (entryCount <= 1) " entrée" else " entrées",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight.Bold
                     )
                 )
-                Text(
-                    text = if (entryCount <= 1) "entrée" else "entrées",
-                    style = MaterialTheme.typography.bodySmall
-                )
             }
-
-            MineralPhotoDisplay(
-                photoUri = photoUri,
-                size = 64.dp,
-                cornerRadius = 8.dp
-            )
         }
     }
 }

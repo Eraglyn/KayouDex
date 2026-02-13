@@ -6,34 +6,38 @@ import fr.eraglyn.kayoudex.data.local.KayouDexDatabase
 import fr.eraglyn.kayoudex.domain.KayouRepository
 
 /**
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * ServiceLocator - Pattern d'injection de dépendances simplifiée
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * Pattern d'injection de dépendances simplifiée pour l'application.
  *
- * RESPONSABILITÉ :
- * - Fournir une instance singleton du Repository à toute l'application
+ * Ce singleton fournit une instance unique du [KayouRepository] à toute l'application,
+ * en gérant son cycle de vie et son initialisation de manière thread-safe.
+ *
+ * ## Responsabilités
+ * - Fournir une instance singleton du Repository
  * - Gérer le cycle de vie et l'initialisation du Repository
  * - Centraliser la création des dépendances (Database, DAOs)
  *
- * PIPELINE :
- * 1. provideRepository(context) : Point d'accès public
+ * ## Pipeline
+ * 1. `provideRepository(context)` : Point d'accès public
  * 2. Vérifie si le Repository existe déjà (Singleton pattern)
  * 3. Si non existant :
- *    └─> buildRepository(context)
- *        ├─> KayouDexDatabase.getInstance() : Récupère la DB Room
- *        └─> KayouRepositoryImpl : Crée le repo avec les 3 DAOs
- *            ├─> familyDao
- *            ├─> mineralDao
- *            └─> entryDao
+ *    - `buildRepository(context)`
+ *      - `KayouDexDatabase.getInstance()` : Récupère la DB Room
+ *      - `KayouRepositoryImpl` : Crée le repo avec les 3 DAOs
+ *        - familyDao
+ *        - mineralDao
+ *        - entryDao
  *
- * PATTERN :
+ * ## Pattern
  * - Singleton thread-safe avec Double-Checked Locking (@Volatile + synchronized)
  * - Alternative légère à Hilt/Dagger pour une application de taille moyenne
  *
- * UTILISÉ PAR :
- * - ViewModels (HomeViewModel, MineralDetailViewModel) via leurs Factory
- * - Permet de tester facilement en mockant le Repository
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ## Utilisation
+ * Utilisé par les ViewModels (HomeViewModel, MineralDetailViewModel) via leurs Factory
+ * pour obtenir une instance du Repository. Permet de tester facilement en mockant le Repository.
+ *
+ * @see KayouRepository
+ * @see KayouRepositoryImpl
+ * @see KayouDexDatabase
  */
 object ServiceLocator {
     @Volatile private var repository: KayouRepository? = null

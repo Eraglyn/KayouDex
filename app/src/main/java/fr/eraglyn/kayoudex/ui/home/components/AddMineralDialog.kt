@@ -24,148 +24,82 @@ import androidx.compose.ui.unit.dp
 import fr.eraglyn.kayoudex.utils.capitalizeFirstLetter
 
 /**
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * AddMineralDialog.kt - Dialog d'ajout d'un nouveau minéral
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * Dialog d'ajout d'un nouveau minéral.
  *
- * RESPONSABILITÉ :
+ * Ce composable affiche un formulaire permettant de créer un nouveau minéral avec :
+ * - Double mode famille (existante ou nouvelle)
+ * - Normalisation automatique des champs texte (capitalizeFirstLetter)
+ * - Validation complète des entrées
+ * - Parsing flexible des nombres (virgule ou point acceptés)
+ *
+ * ## Responsabilités
  * - Afficher un formulaire pour créer un nouveau minéral
  * - Gérer la sélection/création de famille
  * - Valider les entrées utilisateur
- * - Normaliser automatiquement les champs texte (capitalizeFirstLetter)
+ * - Normaliser automatiquement les champs texte
  * - Parser les nombres (dureté, indices optiques)
  *
- * ARCHITECTURE :
+ * ## Architecture
  * Composant UI réutilisable (Stateful Composable)
- * - Géré par : HomeScreen
- * - Appelle : HomeViewModel.addMineral() via callback onConfirm
- * - Utilise : StringUtils.capitalizeFirstLetter() pour normalisation
+ * - Géré par : [HomeScreen]
+ * - Appelle : [HomeViewModel.addMineral] via callback onConfirm
+ * - Utilise : [capitalizeFirstLetter] pour normalisation
  *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * PIPELINE D'UTILISATION :
- * ═══════════════════════════════════════════════════════════════════════════════════════
- *
- * 1. HomeScreen : showAddMineralDialog = true
- *    └─→ AddMineralDialog(visible = true)
- *
+ * ## Pipeline d'utilisation
+ * 1. HomeScreen : `showAddMineralDialog = true`
  * 2. Utilisateur remplit le formulaire
- *    ├─→ Champs String : normalisation automatique (capitalizeFirstLetter)
- *    ├─→ Champs numériques : texte libre (parsing à la validation)
- *    └─→ Famille : choix entre existante ou nouvelle
- *
+ *    - Champs String : normalisation automatique
+ *    - Champs numériques : parsing à la validation
+ *    - Famille : choix entre existante ou nouvelle
  * 3. Utilisateur clique "Ajouter"
- *    ├─→ Validation des champs
- *    ├─→ Parsing des nombres
- *    ├─→ Si erreur : affichage message d'erreur
- *    └─→ Si OK : onConfirm(AddMineralForm)
- *        └─→ HomeViewModel.addMineral()
- *            └─→ Repository.addMineral()
- *                ├─→ Crée/réutilise la famille
- *                └─→ Crée le minéral
- *
+ *    - Validation des champs
+ *    - Parsing des nombres
+ *    - Si erreur : affichage message d'erreur
+ *    - Si OK : `onConfirm(AddMineralForm)` → HomeViewModel → Repository
  * 4. Dialog se ferme automatiquement
  *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * MODÈLE DE DONNÉES :
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ## Fonctionnalités principales
  *
- * AddMineralForm (data class) :
- * - name : String - Nom du minéral (ex: "Quartz")
- * - familyName : String - Nom de la famille (ex: "Silicates")
- * - crystalSystem : String - Système cristallin (ex: "Hexagonal")
- * - hardness : Double? - Dureté Mohs (optionnel, ex: 7.0)
- * - optical1 : Double? - Indice de réfraction min (optionnel)
- * - optical2 : Double? - Indice de réfraction max (optionnel)
+ * ### Double mode famille
+ * - Mode "Famille existante" : Dropdown avec liste des familles
+ * - Mode "Nouvelle famille" : TextField pour créer une nouvelle famille
+ * - Toggle avec TextButton stylisés
  *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * FONCTIONNALITÉS :
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ### Normalisation automatique
+ * - "quartz" → "Quartz"
+ * - "AMÉTHYSTE" → "Améthyste"
+ * - Appliqué sur : name, familyName, crystalSystem
+ * - Évite les doublons ("Quartz" vs "quartz")
  *
- * 1. DOUBLE MODE FAMILLE
- *    ─────────────────────
- *    - Mode "Famille existante" : Dropdown avec liste des familles
- *    - Mode "Nouvelle famille" : TextField pour créer une nouvelle famille
- *    - Toggle avec TextButton stylisés
+ * ### Parsing flexible des nombres
+ * - `parseNullableDouble()` accepte virgule ou point : "7,5" → 7.5
+ * - Champ vide → null (optionnel)
+ * - Invalide → erreur de validation
  *
- * 2. NORMALISATION AUTOMATIQUE (capitalizeFirstLetter)
- *    ──────────────────────────────────────────────────
- *    - "quartz" → "Quartz"
- *    - "AMÉTHYSTE" → "Améthyste"
- *    - Appliqué sur : name, familyName (nouveau), crystalSystem
- *    - Évite les doublons ("Quartz" vs "quartz")
+ * ### Validation complète
+ * Champs obligatoires : name, familyName, crystalSystem
+ * Champs optionnels : hardness, optical1, optical2
  *
- * 3. PARSING FLEXIBLE DES NOMBRES
- *    ─────────────────────────────
- *    - parseNullableDouble() :
- *      • Accepte virgule ou point : "7,5" → 7.5
- *      • Champ vide → null (optionnel)
- *      • Invalide → erreur de validation
+ * @param visible Affiche/cache le dialog
+ * @param existingFamilies Liste des familles existantes pour le dropdown
+ * @param onDismiss Callback appelé quand l'utilisateur annule
+ * @param onConfirm Callback appelé avec les données validées
  *
- * 4. VALIDATION COMPLÈTE
- *    ───────────────────
- *    Champs obligatoires :
- *    - name (nom du minéral)
- *    - familyName (famille existante ou nouvelle)
- *    - crystalSystem (système cristallin)
- *
- *    Champs optionnels :
- *    - hardness, optical1, optical2
- *    - Si remplis, doivent être des nombres valides
- *
- *    Messages d'erreur :
- *    - "Le nom est obligatoire."
- *    - "La famille est obligatoire."
- *    - "Le système cristallin est obligatoire."
- *    - "Dureté invalide."
- *    - "Indice optique 1 invalide."
- *    - "Indice optique 2 invalide."
- *
- * 5. DROPDOWN FAMILLE (ExposedDropdownMenuBox)
- *    ──────────────────────────────────────────
- *    - Affiche toutes les familles existantes
- *    - Si aucune famille : message d'aide pour créer une nouvelle
- *    - Compatible Material3 avec menuAnchor() (API dépréciée mais fonctionnelle)
- *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * ÉTAT LOCAL (remember) :
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * - name, newFamily, crystalSystem : Champs texte String
- * - hardnessText, optical1Text, optical2Text : Champs numériques (String avant parsing)
- * - familyModeCreate : Boolean (false = existante, true = nouvelle)
- * - selectedFamily : String (famille sélectionnée dans dropdown)
- * - familyExpanded : Boolean (état d'ouverture du dropdown)
- * - error : String? (message d'erreur de validation)
- *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * PROPS (Paramètres) :
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * - visible : Boolean - Affiche/cache le dialog
- * - existingFamilies : List<String> - Liste des familles existantes pour le dropdown
- * - onDismiss : () -> Unit - Callback appelé quand l'utilisateur annule
- * - onConfirm : (AddMineralForm) -> Unit - Callback appelé avec les données validées
- *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * UX/UI :
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * - AlertDialog Material3 avec titre, contenu scrollable, boutons
- * - OutlinedTextField pour tous les champs (cohérence visuelle)
- * - Labels avec * pour champs obligatoires
- * - Message d'erreur en rouge sous le formulaire
- * - Boutons "Annuler" / "Ajouter" (standard Material Design)
- *
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * NOTE SUR menuAnchor() :
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * - L'API menuAnchor() est marquée @Deprecated dans Material3 récent
- * - Nouvelle API : menuAnchor(MenuAnchorType, enabled) pas encore stable
- * - Version actuelle fonctionne parfaitement, migration future à prévoir
- * - Warning non bloquant, code production-ready
- *
- * UTILISÉ PAR :
- * - HomeScreen (via state showAddMineralDialog)
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * @see AddMineralForm
+ * @see HomeScreen
+ * @see HomeViewModel
  */
 
+/**
+ * Modèle de données pour le formulaire d'ajout de minéral.
+ *
+ * @property name Nom du minéral (ex: "Quartz")
+ * @property familyName Nom de la famille (ex: "Silicates")
+ * @property crystalSystem Système cristallin (ex: "Hexagonal")
+ * @property hardness Dureté Mohs (optionnel, ex: 7.0)
+ * @property optical1 Indice de réfraction min (optionnel)
+ * @property optical2 Indice de réfraction max (optionnel)
+ */
 data class AddMineralForm(
     val name: String,
     val familyName: String,

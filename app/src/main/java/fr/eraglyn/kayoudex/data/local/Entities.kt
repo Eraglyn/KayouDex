@@ -7,91 +7,76 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * ═══════════════════════════════════════════════════════════════════════════════════════
- * Entities.kt - Entités de base de données Room
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * Entités de base de données Room pour l'application KayouDex.
  *
- * RESPONSABILITÉ :
+ * Ce fichier définit le schéma de la base de données SQLite via Room,
+ * en mappant les tables SQL en objets Kotlin avec leurs contraintes d'intégrité.
+ *
+ * ## Responsabilités
  * - Définir le schéma de la base de données SQLite via Room
  * - Mapper les tables SQL en objets Kotlin
  * - Gérer les contraintes d'intégrité (clés étrangères, unicité)
  *
- * ARCHITECTURE :
+ * ## Architecture
  * Fait partie de la couche DATA (Clean Architecture)
  * - Utilisé uniquement par Room et les DAOs
- * - Converti en Domain Models via Mappers.kt
+ * - Converti en Domain Models via [Mappers.kt]
  * - Jamais exposé directement à l'UI
  *
- * SCHÉMA DE BASE DE DONNÉES :
+ * ## Schéma de base de données
  *
- * ┌──────────────────────────────────────────────────────────────┐
- * │ FamilyEntity (families)                                      │
- * ├──────────────────────────────────────────────────────────────┤
- * │ - id: Long (PK, auto-généré)                                 │
- * │ - name: String (UNIQUE, NOCASE)                              │
- * │                                                              │
- * │ CONTRAINTES:                                                 │
- * │ - Index unique sur name (insensible à la casse)             │
- * │ - Empêche les doublons de familles (ex: "Quartz" = "quartz")│
- * └──────────────────────────────────────────────────────────────┘
- *                         │
- *                         │ 1:N
- *                         ↓
- * ┌──────────────────────────────────────────────────────────────┐
- * │ MineralEntity (minerals)                                     │
- * ├──────────────────────────────────────────────────────────────┤
- * │ - id: Long (PK, auto-généré)                                 │
- * │ - name: String (UNIQUE, NOCASE)                              │
- * │ - family_id: Long (FK → families.id)                         │
- * │ - crystal_system: String                                     │
- * │ - hardness: Double? (échelle de Mohs)                        │
- * │ - optical_index_1: Double? (indice de réfraction min)       │
- * │ - optical_index_2: Double? (indice de réfraction max)       │
- * │                                                              │
- * │ CONTRAINTES:                                                 │
- * │ - FK vers FamilyEntity (RESTRICT: impossible de supprimer   │
- * │   une famille si elle a des minéraux)                       │
- * │ - Index unique sur name                                      │
- * │ - Index sur family_id (optimise les jointures)             │
- * └──────────────────────────────────────────────────────────────┘
- *                         │
- *                         │ 1:N
- *                         ↓
- * ┌──────────────────────────────────────────────────────────────┐
- * │ EntryEntity (collection_entries)                             │
- * ├──────────────────────────────────────────────────────────────┤
- * │ - id: Long (PK, auto-généré)                                 │
- * │ - mineral_id: Long (FK → minerals.id)                        │
- * │ - photo_uri: String? (chemin vers photo interne)            │
- * │ - color: String? (couleur du spécimen)                      │
- * │ - cut_state: String (RAW | CUT)                             │
- * │ - cut_shape: String? (forme de taille si CUT)               │
- * │ - provenance: String? (pays/lieu d'origine)                 │
- * │ - created_at: Long (timestamp millis)                       │
- * │                                                              │
- * │ CONTRAINTES:                                                 │
- * │ - FK vers MineralEntity (CASCADE: supprime les entrées      │
- * │   automatiquement quand le minéral est supprimé)            │
- * │ - Index sur mineral_id (optimise les requêtes par minéral)  │
- * │                                                              │
- * │ RÈGLES MÉTIER (validées dans Repository):                   │
- * │ - Si cut_state = "CUT", cut_shape est obligatoire           │
- * └──────────────────────────────────────────────────────────────┘
+ * ### FamilyEntity (table: families)
+ * Table des familles de minéraux (ex: Silicates, Oxydes)
+ * - **id**: Long - Clé primaire auto-générée
+ * - **name**: String - Nom de la famille (UNIQUE, NOCASE)
+ * - **Contraintes**: Index unique sur name (insensible à la casse) pour éviter les doublons
  *
- * PIPELINE DE DONNÉES :
- * Entities (SQL) ←─[Room DAOs]─→ Mappers ←─→ Domain Models ─→ ViewModels ─→ UI
+ * ### MineralEntity (table: minerals)
+ * Table des types de minéraux (ex: Quartz, Améthyste)
+ * - **id**: Long - Clé primaire auto-générée
+ * - **name**: String - Nom du minéral (UNIQUE, NOCASE)
+ * - **family_id**: Long - Clé étrangère vers FamilyEntity
+ * - **crystal_system**: String - Système cristallin
+ * - **hardness**: Double? - Dureté Mohs (optionnel)
+ * - **optical_index_1**: Double? - Indice de réfraction min (optionnel)
+ * - **optical_index_2**: Double? - Indice de réfraction max (optionnel)
+ * - **Contraintes**: FK vers FamilyEntity (RESTRICT), index unique sur name, index sur family_id
  *
- * COLLATION NOCASE :
- * - Les champs name utilisent NOCASE pour comparaisons insensibles à la casse
- * - Permet d'éviter "Quartz" et "quartz" comme entrées séparées
+ * ### EntryEntity (table: collection_entries)
+ * Table des spécimens de collection (entrées individuelles)
+ * - **id**: Long - Clé primaire auto-générée
+ * - **mineral_id**: Long - Clé étrangère vers MineralEntity
+ * - **photo_uri**: String? - Chemin vers photo interne (optionnel)
+ * - **color**: String? - Couleur du spécimen (optionnel)
+ * - **cut_state**: String - État: "RAW" (brut) ou "CUT" (taillé)
+ * - **cut_shape**: String? - Forme de taille si CUT (optionnel)
+ * - **provenance**: String? - Pays/lieu d'origine (optionnel)
+ * - **created_at**: Long - Timestamp de création en millisecondes
+ * - **Contraintes**: FK vers MineralEntity (CASCADE), index sur mineral_id
+ * - **Règle métier**: Si cut_state = "CUT", cut_shape doit être renseigné (validé dans Repository)
  *
- * UTILISÉ PAR :
- * - KayouDexDatabase.kt (définition des tables)
- * - Dao.kt (requêtes SQL typées)
- * - Mappers.kt (conversion vers Domain Models)
- * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ## Relations
+ * - FamilyEntity 1:N MineralEntity (une famille a plusieurs minéraux)
+ * - MineralEntity 1:N EntryEntity (un minéral a plusieurs spécimens)
+ *
+ * ## Pipeline de données
+ * Entities (SQL) ←[Room DAOs]→ Mappers ←→ Domain Models → ViewModels → UI
+ *
+ * ## Collation NOCASE
+ * Les champs name utilisent NOCASE pour des comparaisons insensibles à la casse,
+ * évitant ainsi des doublons comme "Quartz" et "quartz".
+ *
+ * @see KayouDexDatabase
+ * @see Dao
+ * @see Mappers
  */
 
+/**
+ * Entité représentant une famille de minéraux.
+ *
+ * @property id Identifiant unique auto-généré
+ * @property name Nom de la famille (unique, insensible à la casse)
+ */
 @Entity(
     tableName = "families",
     indices = [Index(value = ["name"], unique = true)]
@@ -101,6 +86,17 @@ data class FamilyEntity(
     @ColumnInfo(name = "name", collate = ColumnInfo.NOCASE) val name: String
 )
 
+/**
+ * Entité représentant un type de minéral.
+ *
+ * @property id Identifiant unique auto-généré
+ * @property name Nom du minéral (unique, insensible à la casse)
+ * @property familyId Clé étrangère vers la famille du minéral
+ * @property crystalSystem Système cristallin (ex: "Hexagonal", "Cubique")
+ * @property hardness Dureté sur l'échelle de Mohs (optionnel)
+ * @property opticalIndex1 Indice de réfraction minimum (optionnel)
+ * @property opticalIndex2 Indice de réfraction maximum (optionnel)
+ */
 @Entity(
     tableName = "minerals",
     foreignKeys = [
@@ -126,6 +122,20 @@ data class MineralEntity(
     @ColumnInfo(name = "optical_index_2") val opticalIndex2: Double?
 )
 
+/**
+ * Entité représentant un spécimen de collection.
+ *
+ * Chaque entrée correspond à un exemplaire physique d'un minéral dans la collection.
+ *
+ * @property id Identifiant unique auto-généré
+ * @property mineralId Clé étrangère vers le type de minéral
+ * @property photoUri Chemin URI vers la photo du spécimen (optionnel)
+ * @property color Couleur du spécimen (optionnel)
+ * @property cutState État du spécimen: "RAW" (brut) ou "CUT" (taillé)
+ * @property cutShape Forme de taille si CUT (optionnel mais obligatoire si cutState = "CUT")
+ * @property provenance Lieu ou pays d'origine du spécimen (optionnel)
+ * @property createdAt Timestamp de création en millisecondes
+ */
 @Entity(
     tableName = "collection_entries",
     foreignKeys = [
