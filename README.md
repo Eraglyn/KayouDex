@@ -1,263 +1,154 @@
-# KayouDex — Cahier des charges 
+# KayouDex
+
+Application Android de gestion de collection de minéraux développée en Kotlin avec Jetpack Compose.
+
+## Présentation
+
+KayouDex est une application permettant de gérer une collection personnelle de minéraux. Elle combine un référentiel de minéraux avec leurs caractéristiques minéralogiques et le suivi des spécimens physiques possédés.
+
+### Concept
+
+L'application s'inspire du concept du Pokédex : un catalogue complet de minéraux où l'utilisateur peut enregistrer les pierres qu'il possède réellement. Chaque minéral peut avoir plusieurs spécimens dans la collection, chacun avec ses propres caractéristiques et sa photo.
+
+## Fonctionnalités actuelles
+
+### Gestion du référentiel
+- Ajout de minéraux avec leurs propriétés (système cristallin, dureté, indices optiques)
+- Organisation par familles minéralogiques (Silicates, Carbonates, etc.)
+- Création automatique de nouvelles familles
+- Suppression de minéraux avec cascade sur les spécimens
+
+### Gestion de la collection
+- Ajout de spécimens pour chaque minéral
+- Photos des spécimens (choix depuis la galerie)
+- Caractéristiques individuelles :
+  - Couleur
+  - État (brut ou taillé)
+  - Forme de taille (si taillé)
+  - Provenance géographique
+- Modification et suppression de spécimens
+- Système de focus pour visualiser un spécimen particulier
+
+### Interface utilisateur
+
+#### Écran d'accueil
+- Statistiques globales (minéraux collectés / total, nombre de familles)
+- Liste organisée par familles (accordéon dépliable)
+- Indicateurs visuels de collection (couleurs différentes selon l'état)
+- Compteur de spécimens par minéral
+- Photo du premier spécimen pour chaque minéral collecté
+- Mode suppression pour gérer les minéraux
+
+#### Écran de détail
+- Informations complètes sur le minéral
+- Liste de tous les spécimens possédés
+- Système de focus sur un spécimen
+- Photo et caractéristiques du spécimen en focus
+- Vue agrandie cliquable (dialog avec photo en grand format)
+- Ajout, modification et suppression de spécimens
+
+### Fonctionnalités techniques
+- Persistance locale avec Room (SQLite)
+- Stockage sécurisé des photos en interne
+- Mise à jour réactive de l'interface (Flow)
+- Validation des saisies
+- Normalisation automatique des champs texte
+- Thème adapté au contexte (mode clair/sombre)
+
+## Fonctionnalités à venir
+
+### Court terme
+- Recherche et filtres (par nom, famille, caractéristiques)
+- Tri personnalisé des listes
+- Export de la collection (JSON/CSV)
+- Statistiques détaillées
+
+### Long terme
+- Synchronisation cloud (Firebase/Supabase)
+- Partage de collection
+- Support multi-langues
+- Version tablette optimisée
+
+## Technologies utilisées
+
+- **Kotlin 2.0.21** : Langage de développement
+- **Jetpack Compose** : Framework UI moderne et déclaratif
+- **Material Design 3** : Design system Google
+- **Room** : Base de données SQLite
+- **Coroutines & Flow** : Programmation asynchrone et réactive
+- **Coil** : Chargement et cache d'images
+- **Navigation Compose** : Navigation entre écrans
+
+## Installation
+
+### Prérequis
+- Android Studio Hedgehog (2023.1.1) ou supérieur
+- JDK 17
+- Android SDK 34
+- Appareil Android 7.0 (API 24) minimum
+
+### Étapes
+1. Cloner le dépôt
+2. Ouvrir le projet dans Android Studio
+3. Synchroniser Gradle
+4. Compiler et lancer sur émulateur ou appareil physique
+
+## Utilisation
+
+### Ajouter un minéral
+1. Sur l'écran d'accueil, appuyer sur le bouton "+"
+2. Remplir les informations (nom, famille, système cristallin, etc.)
+3. La famille peut être choisie parmi les existantes ou créée à la volée
+4. Valider
 
-## 1) Présentation
+### Ajouter un spécimen
+1. Appuyer sur un minéral dans la liste
+2. Sur l'écran de détail, appuyer sur "+" dans "Spécimens de collection"
+3. Choisir une photo (optionnel) depuis la galerie
+4. Remplir les caractéristiques du spécimen
+5. Valider
 
-**Nom :** KayouDex
-**Plateforme :** Android (Kotlin)
-**But :** gérer une collection de minéraux (référentiel + spécimens possédés), avec une interface ressemblant à un Pokédex.
+### Voir les détails d'un spécimen
+1. Sur l'écran de détail d'un minéral, cliquer sur un spécimen dans la liste
+2. Le spécimen passe en focus et s'affiche en haut
+3. Cliquer sur le cadre pour ouvrir une vue agrandie avec toutes les informations
 
----
+### Organiser par familles
+1. Sur l'écran d'accueil, cliquer sur une famille
+2. La liste des minéraux de cette famille se déplie
+3. Les familles complètes (tous les minéraux collectés) sont colorées différemment
 
-## 2) Objectifs principaux
+## Règles de gestion
 
-* Référencer des minéraux (nom, famille, caractéristiques).
-* Ajouter des entrées de collection (photos + attributs du spécimen).
-* Suivre la progression (collectés / total).
-* Naviguer facilement entre :
+- Un minéral appartient à une seule famille
+- Un minéral peut avoir 0 à N spécimens dans la collection
+- Un minéral est considéré "collecté" dès qu'il possède au moins un spécimen
+- Une pierre taillée doit obligatoirement avoir une forme définie
+- Les photos sont stockées en interne et supprimées automatiquement avec le spécimen
+- Les noms sont normalisés (première lettre majuscule) pour éviter les doublons
 
-  * Accueil
-  * Détail d’un minéral
-  * Paramètres
+## Architecture
 
----
+L'application suit les principes de Clean Architecture avec une séparation en trois couches :
+- **UI** : Écrans Compose et ViewModels
+- **Domain** : Modèles métier et interfaces Repository
+- **Data** : Implémentation Repository et base de données Room
 
-## 3) Périmètre MVP
+Pour plus de détails techniques, consulter ARCHITECTURE.md.
 
-### 3.1 Référentiel
+## Contribution
 
-* Ajouter un minéral (famille existante ou nouvelle).
-* Supprimer un minéral.
+Projet personnel en développement actif.
 
-### 3.2 Collection
+## Licence
 
-* Ajouter plusieurs entrées pour un minéral.
-* Voir les entrées d’un minéral.
-* Mettre une entrée en focus.
+Projet personnel - Tous droits réservés
 
-### 3.3 Navigation
+## Auteur
 
-* Accueil avec stats.
-* Familles dépliables.
-* Focus d’un minéral.
-* Accès à la page détail.
+Développé par Eraglyn
 
----
+## Version
 
-## 4) Écrans
-
-## 4.1 Accueil
-
-* Titre de l’app.
-* Compteurs :
-
-  * minéraux collectés / total
-  * nombre de familles
-* Actions :
-
-  * ajouter minéral
-  * supprimer minéral
-  * paramètres
-
-### Aperçu minéral (focus)
-
-* Si minéral en focus : image + caractéristiques.
-* Si non collecté : image “?”.
-* Si aucun focus : placeholder.
-
-### Liste familles (accordéon)
-
-* Cliquer une famille → affiche ses minéraux.
-* Pour chaque minéral :
-
-  * nom
-  * famille
-  * nombre d’entrées
-  * statut visuel collecté / non collecté
-  * état focus (style visuel)
-  * bouton vers page détail
-
-> Couleurs collecté/non collecté à définir plus tard.
-
----
-
-## 4.2 Détail minéral
-
-### Haut
-
-* Nom, famille, caractéristiques.
-* Photo de l’entrée en focus.
-* Nombre total d’entrées.
-
-### Bas
-
-* Liste des entrées.
-* Sélection d’une entrée → mise à jour du focus en haut.
-
----
-
-## 4.3 Paramètres
-
-* TODO: Paramètres à définir.
-
----
-
-## 5) Modèle de données
-
-## FamilleMinerale
-
-* `id`
-* `nom` (unique)
-
-## Mineral
-
-* `id`
-* `nom` (unique)
-* `familleId`
-* `systemeCristallin`
-* `durete`
-* `indiceOptique1`
-* `indiceOptique2` (nullable, afficher N/A)
-
-## EntreeCollection
-
-* `id`
-* `mineralId`
-* `photoUri` (nullable)
-* `couleur`
-* `etat` (`RAW` ou `CUT`)
-* `forme` (obligatoire si `CUT`)
-* `fantaisie` (bool ou texte court)
-* `dateAjout`
-
----
-
-## 6) Règles métier
-
-1. Un minéral appartient à une seule famille.
-2. Une famille contient plusieurs minéraux.
-3. Un minéral a 0..n entrées.
-4. Un minéral est “collecté” si au moins une entrée existe.
-5. `indiceOptique2` est optionnel (N/A si absent).
-6. Si `etat = CUT`, `forme` obligatoire.
-7. Suppression minéral : à trancher entre
-
-   * cascade des entrées
-   * blocage si entrées existantes.
-8. Normaliser les noms (trim + minuscule) pour éviter doublons.
-
----
-
-## 7) Exigences non fonctionnelles
-
-* Architecture claire, sans duplication.
-* UI fluide (listes, images).
-* Validation des saisies.
-* Gestion d’erreurs lisible.
-* Persistance locale fiable.
-* Interface cohérente et accessible.
-
----
-
-## 8) Choix techniques
-
-* Kotlin
-* Jetpack Compose
-* MVVM
-* Room
-* Coroutines + Flow
-* Navigation Compose
-* Hilt
-* Coil
-* Tests : JUnit, MockK, Turbine, Compose UI Test
-
----
-
-## 9) Architecture simplifiée (compromis)
-
-Objectif : **moins de fichiers**, tout en gardant une séparation propre.
-
-```text
-fr.eraglyn.kayoudex
-├── common
-│   ├── AppError.kt
-│   └── Result.kt
-├── data
-│   ├── KayouRepositoryImpl.kt
-│   ├── local
-│   │   ├── Dao.kt
-│   │   ├── Entities.kt
-│   │   └── KayouDexDatabase.kt
-│   └── Mappers.kt
-├── domain
-│   ├── KayouRepository.kt
-│   └── Model.kt
-├── KayouDexApplication.kt
-├── MainActivity.kt
-├── ServiceLocator.kt
-└── ui
-    ├── AppNavigation.kt
-    ├── home
-    │   ├── HomeScreen.kt
-    │   └── HomeViewModel.kt
-    ├── mineral
-    │   ├── components
-    │   │   ├── EntryDialogs.kt
-    │   │   └── EntryItem.kt
-    │   ├── MineralDetailScreen.kt
-    │   └── MineralDetailViewModel.kt
-    ├── settings
-    │   └── SettingsScreen.kt
-    └── theme
-        ├── Color.kt
-        ├── Theme.kt
-        └── Type.kt
-```
-
-### Règle de simplification
-
-* Regrouper plusieurs classes dans un fichier **tant qu’il reste lisible**.
-* Scinder un fichier seulement s’il devient trop long ou confus.
-
-Repères pratiques :
-
-* > 250–300 lignes : envisager split.
-* Si plusieurs responsabilités mélangées : split.
-* Sinon : garder groupé.
-
----
-
-## 10) Critères d’acceptation MVP
-
-1. Accueil : stats + familles dépliables + aperçu focus.
-2. Ajout minéral avec famille existante ou nouvelle.
-3. Statut visuel collecté/non collecté correct.
-4. Focus minéral met à jour l’aperçu.
-5. Accès page détail depuis un minéral.
-6. En détail, sélection d’entrée met à jour photo + infos.
-7. Règles de validation respectées.
-8. Données persistées après redémarrage app.
-
----
-
-## 11) Évolutions futures
-
-* Recherche/filtre.
-* Import référentiel complet (JSON/CSV/API).
-* Export collection.
-* Synchronisation cloud.
-* Statistiques avancées.
-* Multi-langue.
-
----
-
-## 12) Glossaire
-
-* **Minéral** : fiche de référence.
-* **Entrée** : spécimen possédé.
-* **Collecté** : minéral avec au moins une entrée.
-* **Focus** : élément sélectionné pour aperçu détaillé.
-
----
-
-Si tu veux, je peux te faire maintenant une **version “README final prêt à coller” ultra compacte (1 page)**, et une **version “dev” plus détaillée** pour ton repo.
-
+Version actuelle : 1.0  
+Dernière mise à jour : 13 février 2026

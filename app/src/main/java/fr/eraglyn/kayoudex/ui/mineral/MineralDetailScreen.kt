@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -52,6 +53,8 @@ import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.ui.mineral.components.AddEntryDialog
 import fr.eraglyn.kayoudex.ui.mineral.components.EditEntryDialog
 import fr.eraglyn.kayoudex.ui.mineral.components.EntryItem
+import fr.eraglyn.kayoudex.ui.mineral.components.MineralDetailDialog
+import fr.eraglyn.kayoudex.ui.mineral.components.MineralPhoto
 
 @Composable
 fun MineralDetailRoute(
@@ -91,6 +94,7 @@ fun MineralDetailScreen(
     var showAddDialog by remember { mutableStateOf(false) }
     var entryToEdit by remember { mutableStateOf<CollectionEntry?>(null) }
     var entryToDeleteId by remember { mutableLongStateOf(-1L) }
+    var showDetailDialog by remember { mutableStateOf(false) }
 
     if (showAddDialog) {
         AddEntryDialog(
@@ -137,6 +141,14 @@ fun MineralDetailScreen(
             title = { Text("Erreur") },
             text = { Text(msg) },
             confirmButton = { Button(onClick = onDismissError) { Text("OK") } }
+        )
+    }
+
+    if (showDetailDialog && state.mineral != null && state.focusedEntry != null) {
+        MineralDetailDialog(
+            mineral = state.mineral,
+            focusedEntry = state.focusedEntry!!,
+            onDismiss = { showDetailDialog = false }
         )
     }
 
@@ -187,7 +199,12 @@ fun MineralDetailScreen(
                 .padding(16.dp)
         ) {
             OutlinedCard(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    if (state.focusedEntry != null) {
+                        showDetailDialog = true
+                    }
+                }
             ) {
                 Row(
                     modifier = Modifier
@@ -215,33 +232,12 @@ fun MineralDetailScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-
                         // Photo
-                        val focusedPhotoUri = state.focusedEntry?.photoUri
-                        val defaultPainter = painterResource(id = R.drawable.inconnu)
-
-                        if (!focusedPhotoUri.isNullOrBlank()) {
-                            AsyncImage(
-                                model = focusedPhotoUri,
-                                contentDescription = "Photo de l'entrée en focus",
-                                placeholder = defaultPainter,
-                                error = defaultPainter,
-                                fallback = defaultPainter,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                            )
-                        } else {
-                            Image(
-                                painter = defaultPainter,
-                                contentDescription = "Aucune photo",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                            )
-                        }
+                        MineralPhoto(
+                            photoUri = state.focusedEntry?.photoUri,
+                            size = 64.dp,
+                            cornerRadius = 8.dp
+                        )
 
                         // Caractéristiques focus
                         val f = state.focusedEntry

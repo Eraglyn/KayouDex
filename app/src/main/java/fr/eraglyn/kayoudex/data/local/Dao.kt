@@ -7,6 +7,110 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * Dao.kt - Data Access Objects (Accès à la base de données Room)
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * RESPONSABILITÉ :
+ * - Définir les requêtes SQL typées pour interagir avec la base de données
+ * - Fournir des méthodes synchrones (suspend) et réactives (Flow)
+ * - Abstraire le SQL brut en méthodes Kotlin
+ *
+ * ARCHITECTURE :
+ * Fait partie de la couche DATA (Clean Architecture)
+ * - Utilisé par KayouRepositoryImpl
+ * - Manipule les Entities (FamilyEntity, MineralEntity, EntryEntity)
+ * - Jamais appelé directement par l'UI ou les ViewModels
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * DAOS IMPLÉMENTÉS :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │ 1. FamilyDao - Gestion des familles de minéraux            │
+ * └─────────────────────────────────────────────────────────────┘
+ * LECTURES :
+ * - observeFamilies() : Flow<List> de toutes les familles (triées par nom)
+ * - getByName() : Recherche une famille par nom (NOCASE)
+ *
+ * ÉCRITURES :
+ * - insert() : Ajoute une famille (ABORT si nom existe)
+ * - insertIgnore() : Insertion idempotente pour import JSON
+ *
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │ 2. MineralDao - Gestion des minéraux                       │
+ * └─────────────────────────────────────────────────────────────┘
+ * LECTURES :
+ * - observeMinerals() : Flow<List> de tous les minéraux (triés)
+ * - observeMineralsByFamily() : Flow<List> filtrés par familyId
+ * - getById() : Récupère un minéral par son ID
+ *
+ * ÉCRITURES :
+ * - insert() : Ajoute un minéral (ABORT si nom existe)
+ * - insertAll() : Insertion batch (IGNORE si conflit)
+ * - insertIgnore() : Insertion unitaire idempotente
+ * - deleteById() : Supprime un minéral
+ * - deleteAll() : Supprime tous les minéraux
+ *
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │ 3. EntryDao - Gestion des spécimens de collection          │
+ * └─────────────────────────────────────────────────────────────┘
+ * LECTURES RÉACTIVES :
+ * - observeEntriesByMineral() : Flow<List> des entrées d'un minéral
+ * - observeCollectedMineralCount() : Flow<Int> nombre de minéraux collectés
+ * - observeCollectedMineralIds() : Flow<List<Long>> IDs des minéraux collectés
+ * - observeFirstPhotoCreatedAtByMineral() : Flow batch pour optimiser photos
+ * - observeEntryCountByMineral() : Flow comptage groupé par minéral
+ *
+ * LECTURES PONCTUELLES :
+ * - getEntriesByMineral() : Récupère les entrées (suspend, non Flow)
+ * - getById() : Récupère une entrée par ID
+ * - countByMineral() : Compte les spécimens d'un minéral
+ * - getFirstNonNullPhotoUriByMineral() : Première photo d'un minéral
+ * - getPhotoUriByMineralAndCreatedAt() : Photo à un timestamp précis
+ *
+ * ÉCRITURES :
+ * - insert() : Ajoute un spécimen (ABORT si conflit)
+ * - insertAll() : Insertion batch
+ * - update() : Modifie un spécimen existant
+ * - deleteById() : Supprime un spécimen
+ * - deleteByMineral() : Supprime tous les spécimens d'un minéral
+ * - deleteAll() : Supprime tous les spécimens
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * OPTIMISATIONS IMPLÉMENTÉES :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * 1. BATCH PHOTO LOADING :
+ *    - observeFirstPhotoCreatedAtByMineral() retourne (mineralId, firstCreatedAt)
+ *    - Permet de charger toutes les premières photos en 2 requêtes au lieu de N
+ *    - Utilisé dans KayouRepositoryImpl.resolveFirstPhotoUris()
+ *
+ * 2. ENTRY COUNT GROUPING :
+ *    - observeEntryCountByMineral() fait un GROUP BY en SQL
+ *    - Évite N requêtes COUNT pour N minéraux
+ *
+ * 3. FLOW POUR RÉACTIVITÉ :
+ *    - Les observe*() retournent des Flow qui se mettent à jour automatiquement
+ *    - L'UI réagit instantanément aux changements DB
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * PROJECTIONS (Data Classes) :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - FirstPhotoCreatedAtRow : (mineralId, firstCreatedAt) pour batch photo
+ * - EntryCountRow : (mineralId, entryCount) pour comptage groupé
+ *
+ * PIPELINE :
+ * UI/ViewModel → Repository → DAO → Room SQLite
+ *      ↑                        │
+ *      └────[Flow observe]──────┘
+ *
+ * UTILISÉ PAR :
+ * - KayouRepositoryImpl (seul utilisateur direct)
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ */
+
 @Dao
 interface FamilyDao {
     @Query("SELECT * FROM families ORDER BY name ASC")

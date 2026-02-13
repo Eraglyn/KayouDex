@@ -21,6 +21,150 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import fr.eraglyn.kayoudex.utils.capitalizeFirstLetter
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * AddMineralDialog.kt - Dialog d'ajout d'un nouveau minéral
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * RESPONSABILITÉ :
+ * - Afficher un formulaire pour créer un nouveau minéral
+ * - Gérer la sélection/création de famille
+ * - Valider les entrées utilisateur
+ * - Normaliser automatiquement les champs texte (capitalizeFirstLetter)
+ * - Parser les nombres (dureté, indices optiques)
+ *
+ * ARCHITECTURE :
+ * Composant UI réutilisable (Stateful Composable)
+ * - Géré par : HomeScreen
+ * - Appelle : HomeViewModel.addMineral() via callback onConfirm
+ * - Utilise : StringUtils.capitalizeFirstLetter() pour normalisation
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * PIPELINE D'UTILISATION :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * 1. HomeScreen : showAddMineralDialog = true
+ *    └─→ AddMineralDialog(visible = true)
+ *
+ * 2. Utilisateur remplit le formulaire
+ *    ├─→ Champs String : normalisation automatique (capitalizeFirstLetter)
+ *    ├─→ Champs numériques : texte libre (parsing à la validation)
+ *    └─→ Famille : choix entre existante ou nouvelle
+ *
+ * 3. Utilisateur clique "Ajouter"
+ *    ├─→ Validation des champs
+ *    ├─→ Parsing des nombres
+ *    ├─→ Si erreur : affichage message d'erreur
+ *    └─→ Si OK : onConfirm(AddMineralForm)
+ *        └─→ HomeViewModel.addMineral()
+ *            └─→ Repository.addMineral()
+ *                ├─→ Crée/réutilise la famille
+ *                └─→ Crée le minéral
+ *
+ * 4. Dialog se ferme automatiquement
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * MODÈLE DE DONNÉES :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * AddMineralForm (data class) :
+ * - name : String - Nom du minéral (ex: "Quartz")
+ * - familyName : String - Nom de la famille (ex: "Silicates")
+ * - crystalSystem : String - Système cristallin (ex: "Hexagonal")
+ * - hardness : Double? - Dureté Mohs (optionnel, ex: 7.0)
+ * - optical1 : Double? - Indice de réfraction min (optionnel)
+ * - optical2 : Double? - Indice de réfraction max (optionnel)
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * FONCTIONNALITÉS :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * 1. DOUBLE MODE FAMILLE
+ *    ─────────────────────
+ *    - Mode "Famille existante" : Dropdown avec liste des familles
+ *    - Mode "Nouvelle famille" : TextField pour créer une nouvelle famille
+ *    - Toggle avec TextButton stylisés
+ *
+ * 2. NORMALISATION AUTOMATIQUE (capitalizeFirstLetter)
+ *    ──────────────────────────────────────────────────
+ *    - "quartz" → "Quartz"
+ *    - "AMÉTHYSTE" → "Améthyste"
+ *    - Appliqué sur : name, familyName (nouveau), crystalSystem
+ *    - Évite les doublons ("Quartz" vs "quartz")
+ *
+ * 3. PARSING FLEXIBLE DES NOMBRES
+ *    ─────────────────────────────
+ *    - parseNullableDouble() :
+ *      • Accepte virgule ou point : "7,5" → 7.5
+ *      • Champ vide → null (optionnel)
+ *      • Invalide → erreur de validation
+ *
+ * 4. VALIDATION COMPLÈTE
+ *    ───────────────────
+ *    Champs obligatoires :
+ *    - name (nom du minéral)
+ *    - familyName (famille existante ou nouvelle)
+ *    - crystalSystem (système cristallin)
+ *
+ *    Champs optionnels :
+ *    - hardness, optical1, optical2
+ *    - Si remplis, doivent être des nombres valides
+ *
+ *    Messages d'erreur :
+ *    - "Le nom est obligatoire."
+ *    - "La famille est obligatoire."
+ *    - "Le système cristallin est obligatoire."
+ *    - "Dureté invalide."
+ *    - "Indice optique 1 invalide."
+ *    - "Indice optique 2 invalide."
+ *
+ * 5. DROPDOWN FAMILLE (ExposedDropdownMenuBox)
+ *    ──────────────────────────────────────────
+ *    - Affiche toutes les familles existantes
+ *    - Si aucune famille : message d'aide pour créer une nouvelle
+ *    - Compatible Material3 avec menuAnchor() (API dépréciée mais fonctionnelle)
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ÉTAT LOCAL (remember) :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - name, newFamily, crystalSystem : Champs texte String
+ * - hardnessText, optical1Text, optical2Text : Champs numériques (String avant parsing)
+ * - familyModeCreate : Boolean (false = existante, true = nouvelle)
+ * - selectedFamily : String (famille sélectionnée dans dropdown)
+ * - familyExpanded : Boolean (état d'ouverture du dropdown)
+ * - error : String? (message d'erreur de validation)
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * PROPS (Paramètres) :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - visible : Boolean - Affiche/cache le dialog
+ * - existingFamilies : List<String> - Liste des familles existantes pour le dropdown
+ * - onDismiss : () -> Unit - Callback appelé quand l'utilisateur annule
+ * - onConfirm : (AddMineralForm) -> Unit - Callback appelé avec les données validées
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * UX/UI :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - AlertDialog Material3 avec titre, contenu scrollable, boutons
+ * - OutlinedTextField pour tous les champs (cohérence visuelle)
+ * - Labels avec * pour champs obligatoires
+ * - Message d'erreur en rouge sous le formulaire
+ * - Boutons "Annuler" / "Ajouter" (standard Material Design)
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * NOTE SUR menuAnchor() :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - L'API menuAnchor() est marquée @Deprecated dans Material3 récent
+ * - Nouvelle API : menuAnchor(MenuAnchorType, enabled) pas encore stable
+ * - Version actuelle fonctionne parfaitement, migration future à prévoir
+ * - Warning non bloquant, code production-ready
+ *
+ * UTILISÉ PAR :
+ * - HomeScreen (via state showAddMineralDialog)
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ */
 
 data class AddMineralForm(
     val name: String,
@@ -69,7 +213,7 @@ fun AddMineralDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { name = it.capitalizeFirstLetter() },
                     label = { Text("Nom *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -134,7 +278,7 @@ fun AddMineralDialog(
                 } else {
                     OutlinedTextField(
                         value = newFamily,
-                        onValueChange = { newFamily = it },
+                        onValueChange = { newFamily = it.capitalizeFirstLetter() },
                         label = { Text("Nouvelle famille *") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -143,7 +287,7 @@ fun AddMineralDialog(
 
                 OutlinedTextField(
                     value = crystalSystem,
-                    onValueChange = { crystalSystem = it },
+                    onValueChange = { crystalSystem = it.capitalizeFirstLetter() },
                     label = { Text("Système cristallin *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()

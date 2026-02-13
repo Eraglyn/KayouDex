@@ -1,6 +1,5 @@
 package fr.eraglyn.kayoudex.data
 
-import fr.eraglyn.kayoudex.data.local.EntryCountRow
 import fr.eraglyn.kayoudex.data.local.EntryDao
 import fr.eraglyn.kayoudex.data.local.EntryEntity
 import fr.eraglyn.kayoudex.data.local.FamilyDao
@@ -15,6 +14,7 @@ import fr.eraglyn.kayoudex.domain.Family
 import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.domain.Mineral
 import fr.eraglyn.kayoudex.domain.MineralCreate
+import fr.eraglyn.kayoudex.utils.PhotoManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -24,6 +24,179 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import java.util.Locale
 
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * KayouRepositoryImpl - Implémentation du Repository (Couche Data)
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * RESPONSABILITÉ :
+ * - Implémenter l'interface KayouRepository définie dans la couche Domain
+ * - Orchestrer les appels aux DAOs (FamilyDao, MineralDao, EntryDao)
+ * - Convertir les Entities en Domain Models via Mappers
+ * - Appliquer les règles métier (validation, normalisation)
+ * - Gérer les opérations complexes (création famille automatique, suppression cascade photos)
+ *
+ * ARCHITECTURE :
+ * Fait partie de la couche DATA (Clean Architecture)
+ * - Dépend de : Room DAOs, Entities, Mappers, PhotoManager
+ * - Implémente : KayouRepository (interface Domain)
+ * - Utilisé par : ViewModels via ServiceLocator
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * PIPELINE GÉNÉRAL :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * LECTURE :
+ * ViewModel → Repository → DAO → Room DB
+ *                ↓
+ *           [Mapper]
+ *                ↓
+ *         Domain Model
+ *                ↓
+ *           ViewModel
+ *
+ * ÉCRITURE :
+ * ViewModel → Repository → [Validation] → [Mapper] → DAO → Room DB
+ *                              ↓
+ *                      [Règles métier]
+ *                      [Normalisation]
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * MÉTHODES IMPLÉMENTÉES ET LEUR PIPELINE :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │ OBSERVATIONS RÉACTIVES (Flow)                               │
+ * └─────────────────────────────────────────────────────────────┘
+ *
+ * 1. observeFamilies()
+ *    familyDao.observeFamilies() → map(toDomain) → Flow<List<Family>>
+ *
+ * 2. observeMinerals()
+ *    combine(mineralDao, familyDao) → jointure familyName → Flow<List<Mineral>>
+ *
+ * 3. observeMineralsByFamily(familyId)
+ *    combine(mineralDao.byFamily, familyDao) → Flow<List<Mineral>>
+ *
+ * 4. observeEntriesByMineral(mineralId)
+ *    entryDao.observeEntriesByMineral() → map(toDomain) → Flow<List<CollectionEntry>>
+ *
+ * 5. observeCollectedMineralCount()
+ *    entryDao.observeCollectedMineralCount() → Flow<Int>
+ *
+ * 6. observeCollectedMineralIds()
+ *    entryDao.observeCollectedMineralIds() → map(toSet) → Flow<Set<Long>>
+ *
+ * 7. observeFirstPhotoUriByMineralId() [OPTIMISÉ]
+ *    entryDao.observeFirstPhotoCreatedAtByMineral()
+ *    → resolveFirstPhotoUris() [batch loading]
+ *    → Flow<Map<Long, String?>>
+ *
+ * 8. observeEntryCountByMineralId() [OPTIMISÉ]
+ *    entryDao.observeEntryCountByMineral()
+ *    → map(toMap) → distinctUntilChanged
+ *    → Flow<Map<Long, Int>>
+ *
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │ LECTURES PONCTUELLES (suspend)                              │
+ * └─────────────────────────────────────────────────────────────┘
+ *
+ * 9. getMineralById(id)
+ *    mineralDao.getById() + familyDao join → toDomain → Mineral?
+ *
+ * 10. getEntryById(id)
+ *     entryDao.getById() → toDomain → CollectionEntry?
+ *
+ * 11. countEntriesForMineral(mineralId)
+ *     entryDao.countByMineral() → Int
+ *
+ * 12. getFirstPhotoUriForMineral(mineralId)
+ *     entryDao.getFirstNonNullPhotoUriByMineral() → String?
+ *
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │ ÉCRITURES (suspend) - AVEC RÈGLES MÉTIER                    │
+ * └─────────────────────────────────────────────────────────────┘
+ *
+ * 13. addMineral(create: MineralCreate) → Long
+ *     Pipeline :
+ *     a) normalizeName() : "QUARTZ" → "Quartz"
+ *     b) Validation : nom et famille non vides
+ *     c) familyDao.getByName() : cherche famille existante
+ *     d) Si absente : familyDao.insert(nouvelle famille)
+ *     e) mineralDao.insert() : crée le minéral
+ *     f) Retourne mineralId
+ *
+ * 14. deleteMineral(id)
+ *     mineralDao.deleteById() → CASCADE supprime les entrées automatiquement
+ *
+ * 15. deleteAllMinerals()
+ *     mineralDao.deleteAll()
+ *
+ * 16. addEntry(create: CollectionEntryCreate) → Long
+ *     Pipeline :
+ *     a) validateEntry() : si CUT, cutShape obligatoire
+ *     b) Trim et normalisation des champs
+ *     c) entryDao.insert()
+ *     d) Retourne entryId
+ *
+ * 17. updateEntry(entry: CollectionEntry)
+ *     Pipeline :
+ *     a) validateEntry()
+ *     b) toEntity()
+ *     c) entryDao.update()
+ *
+ * 18. deleteEntry(id)
+ *     Pipeline :
+ *     a) entryDao.getById() : récupère l'entrée
+ *     b) entryDao.deleteById()
+ *     c) PhotoManager.deletePhoto() : supprime la photo du stockage interne
+ *
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │ RÈGLES MÉTIER IMPLÉMENTÉES                                  │
+ * └─────────────────────────────────────────────────────────────┘
+ *
+ * - validateEntry() : Si cutState = CUT, cutShape obligatoire
+ * - normalizeName() : Normalise les noms (première lettre majuscule, espaces uniques)
+ * - Famille auto-créée : Si famille inexistante lors de addMineral(), elle est créée
+ * - Photo cascade delete : Suppression de la photo sur deleteEntry()
+ * - Trim automatique : Tous les champs String sont trim() avant insertion
+ * - Champs vides → null : Les champs vides sont convertis en null pour économiser l'espace
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * OPTIMISATIONS :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * 1. BATCH PHOTO LOADING (resolveFirstPhotoUris)
+ *    Au lieu de N requêtes :
+ *    for (mineral in minerals) { getFirstPhoto(mineral.id) }
+ *
+ *    On fait 2 requêtes :
+ *    - 1 requête GROUP BY pour récupérer (mineralId, firstCreatedAt)
+ *    - N requêtes ciblées avec WHERE mineral_id AND created_at (optimisé par index)
+ *
+ * 2. ENTRY COUNT GROUPING
+ *    1 seule requête SQL avec GROUP BY au lieu de N requêtes COUNT
+ *
+ * 3. DISTINCT UNTIL CHANGED
+ *    Évite les réémissions inutiles si les données n'ont pas changé
+ *
+ * 4. ON START EMPTY MAP
+ *    Émet immédiatement une valeur vide pour éviter le lag UI
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * DÉPENDANCES :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - FamilyDao, MineralDao, EntryDao : Accès base de données
+ * - Mappers.kt : Conversions Entity ↔ Domain
+ * - PhotoManager : Gestion des fichiers photos
+ * - Coroutines Flow : Programmation réactive
+ *
+ * UTILISÉ PAR :
+ * - HomeViewModel
+ * - MineralDetailViewModel
+ * (via ServiceLocator.provideRepository)
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ */
 class KayouRepositoryImpl(
     private val familyDao: FamilyDao,
     private val mineralDao: MineralDao,
@@ -127,7 +300,14 @@ class KayouRepositoryImpl(
     }
 
     override suspend fun deleteEntry(id: Long) {
+        // Récupérer l'entrée avant suppression pour supprimer sa photo
+        val entry = entryDao.getById(id)
         entryDao.deleteById(id)
+
+        // Supprimer la photo si elle existe
+        entry?.photoUri?.let { photoUri ->
+            PhotoManager.deletePhoto(photoUri)
+        }
     }
 
     override suspend fun countEntriesForMineral(mineralId: Long): Int =

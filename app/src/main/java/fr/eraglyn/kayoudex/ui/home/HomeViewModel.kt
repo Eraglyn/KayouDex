@@ -15,6 +15,129 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * HomeViewModel - ViewModel de l'écran d'accueil
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * RESPONSABILITÉ :
+ * - Gérer l'état UI de l'écran d'accueil (liste des minéraux et familles)
+ * - Orchestrer les données réactives depuis le Repository
+ * - Gérer les interactions utilisateur (focus, sélection, suppression)
+ * - Exposer un seul StateFlow<HomeUiState> pour simplifier l'UI
+ *
+ * ARCHITECTURE :
+ * Fait partie de la couche UI (MVVM - Model View ViewModel)
+ * - Dépend de : KayouRepository (interface Domain)
+ * - Utilisé par : HomeScreen (Composable UI)
+ * - Survit aux recompositions et rotations d'écran
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * PIPELINE DE DONNÉES RÉACTIF :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * ÉTAPE 1 : COLLECTE DES DONNÉES DU REPOSITORY
+ * ─────────────────────────────────────────────
+ * repo.observeFamilies()                  ┐
+ * repo.observeMinerals()                  │
+ * repo.observeCollectedMineralCount()     ├─→ combine() → RepoDataPartial
+ * repo.observeCollectedMineralIds()       │
+ * repo.observeFirstPhotoUriByMineralId()  ┘
+ *                    ↓
+ *          combine avec
+ *                    ↓
+ * repo.observeEntryCountByMineralId() ────→ RepoData
+ *
+ * NOTE : combine() limité à 5 paramètres, d'où le chaînage en 2 étapes
+ *
+ * ÉTAPE 2 : COLLECTE DE L'ÉTAT LOCAL UI
+ * ──────────────────────────────────────
+ * focusedMineralId (MutableStateFlow)     ┐
+ * isDeleteMode (MutableStateFlow)         ├─→ combine() → LocalUiState
+ * selectedForDeletion (MutableStateFlow)  │
+ * errorFlow (MutableStateFlow)            ┘
+ *
+ * ÉTAPE 3 : FUSION FINALE
+ * ───────────────────────
+ * RepoData + LocalUiState ────→ combine() ────→ HomeUiState
+ *                                    │
+ *                                    ├─→ Tri des minéraux
+ *                                    ├─→ Calcul des stats par famille
+ *                                    ├─→ Agrégation des compteurs
+ *                                    └─→ StateFlow<HomeUiState>
+ *                                              ↓
+ *                                        HomeScreen
+ *                                     (collectAsState)
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ÉTAT UI (HomeUiState) :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - families : List<String> - Noms des familles triés
+ * - minerals : List<Mineral> - Tous les minéraux triés par (famille, nom)
+ * - collectedCount : Int - Nombre de minéraux ayant ≥1 spécimen
+ * - totalCount : Int - Nombre total de minéraux
+ * - familyCollectedStats : Map<FamilyName, Pair<Collected, Total>>
+ *   └─> Permet d'afficher "3/5" à côté de chaque famille
+ * - firstPhotoByMineralId : Map<MineralId, PhotoUri?>
+ *   └─> Photo à afficher pour chaque minéral
+ * - entryCountByMineralId : Map<MineralId, Count>
+ *   └─> Nombre de spécimens par minéral
+ * - focusedMineralId : Long? - Minéral actuellement sélectionné
+ * - isDeleteMode : Boolean - Mode suppression activé/désactivé
+ * - selectedForDeletion : Set<Long> - IDs des minéraux sélectionnés pour suppression
+ * - isLoading : Boolean - État de chargement
+ * - error : String? - Message d'erreur à afficher
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ACTIONS UTILISATEUR :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * 1. setFocused(mineralId) : Change le minéral en focus
+ * 2. toggleDeleteMode() : Active/désactive le mode suppression
+ * 3. toggleSelection(mineralId) : Ajoute/retire un minéral de la sélection
+ * 4. addMineral(...) : Crée un nouveau minéral (via Repository)
+ * 5. deleteSelectedMinerals() : Supprime les minéraux sélectionnés
+ * 6. deleteAllMinerals() : Supprime tous les minéraux
+ * 7. clearError() : Efface le message d'erreur
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * OPTIMISATIONS :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * 1. STATEFLOW AVEC WHILESUBSCRIBED(5000)
+ *    - Les Flow du Repository sont stoppés après 5s d'inactivité UI
+ *    - Économise batterie et ressources
+ *
+ * 2. CALCUL DES STATS EN PIPELINE
+ *    - familyCollectedStats calculé dans le combine()
+ *    - Évite de recalculer dans l'UI à chaque recomposition
+ *
+ * 3. COMBINE AU LIEU DE MULTIPLES COLLECTASSTATE
+ *    - Un seul StateFlow pour l'UI au lieu de 8+ collectAsState()
+ *    - Réduit les recompositions inutiles
+ *
+ * 4. VIEWMODELSCOPE
+ *    - Toutes les coroutines sont annulées automatiquement quand le ViewModel est détruit
+ *    - Pas de fuite mémoire
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * GESTION D'ERREURS :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - runCatching { } sur toutes les opérations Repository
+ * - onFailure { errorFlow.value = message }
+ * - L'UI affiche une AlertDialog si error != null
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * FACTORY :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - HomeViewModel.Factory(repo) permet de passer le Repository au ViewModel
+ * - Utilisé par viewModel(factory = ...) dans HomeRoute
+ *
+ * UTILISÉ PAR :
+ * - HomeRoute → HomeScreen (Composables)
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ */
+
 data class HomeUiState(
     val families: List<String> = emptyList(),
     val minerals: List<Mineral> = emptyList(),

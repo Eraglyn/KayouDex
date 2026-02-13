@@ -1,6 +1,5 @@
 package fr.eraglyn.kayoudex.ui.home
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -12,10 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -44,20 +41,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
-import fr.eraglyn.kayoudex.R
 import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.domain.Mineral
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralDialog
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralForm
 import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
+import fr.eraglyn.kayoudex.ui.components.MineralPhotoDisplay
 import fr.eraglyn.kayoudex.ui.theme.CollectedFamilyDark
 import fr.eraglyn.kayoudex.ui.theme.CollectedFamilyLight
 import fr.eraglyn.kayoudex.ui.theme.CollectedMineralDark
@@ -374,30 +367,11 @@ private fun MineralRow(
                 )
             }
 
-            val defaultPainter = painterResource(id = R.drawable.inconnu)
-
-            if (!photoUri.isNullOrBlank()) {
-                AsyncImage(
-                    model = photoUri,
-                    contentDescription = "Photo minéral",
-                    placeholder = defaultPainter,
-                    error = defaultPainter,
-                    fallback = defaultPainter,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                )
-            } else {
-                Image(
-                    painter = defaultPainter,
-                    contentDescription = "Image inconnue",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                )
-            }
+            MineralPhotoDisplay(
+                photoUri = photoUri,
+                size = 64.dp,
+                cornerRadius = 8.dp
+            )
         }
     }
 }

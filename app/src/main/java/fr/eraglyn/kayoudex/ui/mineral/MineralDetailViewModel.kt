@@ -13,6 +13,125 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * MineralDetailViewModel - ViewModel de l'écran de détail d'un minéral
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * RESPONSABILITÉ :
+ * - Gérer l'affichage des détails d'un minéral spécifique
+ * - Gérer la liste des spécimens de collection (entries) de ce minéral
+ * - Gérer le système de focus : afficher les détails du spécimen sélectionné
+ * - Orchestrer les CRUD sur les spécimens (Create, Read, Update, Delete)
+ *
+ * ARCHITECTURE :
+ * Fait partie de la couche UI (MVVM)
+ * - Dépend de : KayouRepository, mineralId (passé au constructeur)
+ * - Utilisé par : MineralDetailScreen
+ * - Survit aux recompositions
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * PIPELINE DE DONNÉES :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * INITIALISATION (init {})
+ * ────────────────────────
+ * 1. observeData() appelé automatiquement
+ *    │
+ *    ├─→ Charge le minéral (suspend, 1 fois)
+ *    │   repo.getMineralById(mineralId)
+ *    │   └─→ Update _uiState.mineral
+ *    │
+ *    └─→ Observe les entries (Flow, continu)
+ *        repo.observeEntriesByMineral(mineralId)
+ *        └─→ Update _uiState.entries + gestion auto du focus
+ *
+ * GESTION AUTOMATIQUE DU FOCUS
+ * ────────────────────────────
+ * Quand les entries changent :
+ * - Si aucun focus ET entries non vides → focus = première entry
+ * - Si focus existe ET l'entry existe toujours → garder le focus
+ * - Si focus existe MAIS l'entry est supprimée → focus = première entry restante
+ * - Si aucune entry → focus = null
+ *
+ * ÉTAT UI (MineralDetailUiState)
+ * ──────────────────────────────
+ * - mineral : Mineral? - Infos du minéral (nom, famille, propriétés)
+ * - entries : List<CollectionEntry> - Liste des spécimens collectés
+ * - focusedEntryId : Long? - ID du spécimen dont on affiche les détails
+ * - focusedEntry : CollectionEntry? [computed] - Spécimen en focus (ou premier si null)
+ * - isLoading : Boolean - État de chargement
+ * - error : String? - Message d'erreur
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * ACTIONS UTILISATEUR :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * 1. setFocusedEntry(entryId)
+ *    └─> Change le spécimen affiché dans le panneau de droite
+ *
+ * 2. addEntry(CollectionEntryCreate)
+ *    Pipeline : repo.addEntry() → DB → Flow observeEntriesByMineral se met à jour
+ *    └─> L'UI se rafraîchit automatiquement
+ *
+ * 3. updateEntry(CollectionEntry)
+ *    Pipeline : repo.updateEntry() → DB → Flow se met à jour
+ *
+ * 4. deleteEntry(entryId)
+ *    Pipeline : repo.deleteEntry()
+ *             ├─> Supprime en DB
+ *             ├─> Supprime la photo (via PhotoManager)
+ *             └─> Flow se met à jour → gestion auto du focus sur entry restante
+ *
+ * 5. clearError()
+ *    └─> Efface le message d'erreur
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * PROPRIÉTÉ COMPUTED :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * focusedEntry : CollectionEntry?
+ *   - Retourne l'entry correspondant à focusedEntryId
+ *   - Si focusedEntryId n'existe pas/plus → retourne la première entry
+ *   - Si aucune entry → retourne null
+ *   - Évite de gérer cette logique dans l'UI
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * FLUX DE DONNÉES RÉACTIF :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ *
+ * Room DB → repo.observeEntriesByMineral() → Flow<List<EntryEntity>>
+ *                      ↓
+ *              [Mapper toDomain()]
+ *                      ↓
+ *           Flow<List<CollectionEntry>>
+ *                      ↓
+ *            ViewModel.collect {}
+ *                      ↓
+ *          _uiState.value = copy(entries = ...)
+ *                      ↓
+ *           StateFlow<MineralDetailUiState>
+ *                      ↓
+ *            MineralDetailScreen
+ *           (collectAsState())
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * GESTION D'ERREURS :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - runCatching { } sur toutes les opérations Repository
+ * - onFailure { _uiState.value = copy(error = message) }
+ * - L'UI affiche une AlertDialog si error != null
+ *
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * FACTORY :
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ * - Factory(repo, mineralId) permet d'injecter les dépendances
+ * - mineralId passé depuis la navigation (argument de route)
+ *
+ * UTILISÉ PAR :
+ * - MineralDetailScreen (via viewModel avec Factory)
+ * ═══════════════════════════════════════════════════════════════════════════════════════
+ */
+
 data class MineralDetailUiState(
     val mineral: Mineral? = null,
     val entries: List<CollectionEntry> = emptyList(),
