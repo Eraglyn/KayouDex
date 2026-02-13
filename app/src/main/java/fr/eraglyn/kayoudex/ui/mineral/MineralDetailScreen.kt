@@ -289,14 +289,14 @@ fun MineralDetailScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Spécimens de collection : ${state.entries.size}",
+                    text = "Kayou collectés : ${state.entries.size}",
                     style = MaterialTheme.typography.titleLarge
                 )
 
                 IconButton(onClick = { showAddDialog = true }) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Ajouter un spécimen"
+                        contentDescription = "Ajouter un kayou"
                     )
                 }
             }
@@ -308,7 +308,7 @@ fun MineralDetailScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Aucun spécimen à afficher.")
+                    Text("Aucun kayou à afficher.")
                 }
             } else {
                 LazyColumn(

@@ -134,7 +134,8 @@ import java.util.Locale
 class KayouRepositoryImpl(
     private val familyDao: FamilyDao,
     private val mineralDao: MineralDao,
-    private val entryDao: EntryDao
+    private val entryDao: EntryDao,
+    private val photoManager: PhotoManager = PhotoManager
 ) : KayouRepository {
 
     override fun observeFamilies(): Flow<List<Family>> =
@@ -240,7 +241,7 @@ class KayouRepositoryImpl(
 
         // Supprimer la photo si elle existe
         entry?.photoUri?.let { photoUri ->
-            PhotoManager.deletePhoto(photoUri)
+            photoManager.deletePhoto(photoUri)
         }
     }
 
@@ -287,6 +288,29 @@ class KayouRepositoryImpl(
             .replace("\\s+".toRegex(), " ")
             .lowercase(Locale.ROOT)
             .replaceFirstChar { c -> c.titlecase(Locale.ROOT) }
+
+    // ========== STATISTIQUES ET MAINTENANCE ==========
+
+    override suspend fun countFamilies(): Int = familyDao.countAll()
+
+    override suspend fun countMinerals(): Int = mineralDao.countAll()
+
+    override suspend fun countEntries(): Int = entryDao.countAll()
+
+    override suspend fun resetDatabase() {
+        // 1. Récupérer toutes les entrées pour supprimer leurs photos
+        val allEntries = entryDao.getAllEntries()
+        allEntries.forEach { entry ->
+            entry.photoUri?.let { photoUri ->
+                photoManager.deletePhoto(photoUri)
+            }
+        }
+
+        // 2. Supprimer toutes les données (cascade supprimera tout)
+        familyDao.deleteAll()
+        mineralDao.deleteAll()
+        entryDao.deleteAll()
+    }
 }
 
 /**

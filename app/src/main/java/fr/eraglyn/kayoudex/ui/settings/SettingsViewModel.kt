@@ -1,0 +1,178 @@
+package fr.eraglyn.kayoudex.ui.settings
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import fr.eraglyn.kayoudex.data.preferences.SettingsDataStore
+import fr.eraglyn.kayoudex.domain.KayouRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
+
+/**
+ * ViewModel pour l'écran des paramètres de l'application.
+ *
+ * Gère les préférences utilisateur, les statistiques de la collection,
+ * et les opérations de maintenance (réinitialisation de la base).
+ *
+ * ## Responsabilités
+ * - Exposer les préférences de l'application (qualité photo)
+ * - Calculer les statistiques de la collection
+ * - Gérer la réinitialisation de la base de données
+ * - Fournir les informations de l'application (version, crédits)
+ *
+ * ## Architecture
+ * Fait partie de la couche PRESENTATION (MVVM)
+ * - Dépend de : [KayouRepository], [SettingsDataStore]
+ * - Utilisé par : [SettingsScreen]
+ *
+ * ## Pipeline
+ * SettingsScreen → SettingsViewModel → Repository/DataStore → Database
+ *
+ * @property repository Repository pour accéder aux données
+ * @property settingsDataStore DataStore pour les préférences
+ * @property context Contexte Android pour accéder au système de fichiers
+ *
+ * @see SettingsScreen
+ * @see SettingsDataStore
+ * @see KayouRepository
+ */
+class SettingsViewModel(
+    private val repository: KayouRepository,
+    private val settingsDataStore: SettingsDataStore,
+    context: Context
+) : ViewModel() {
+
+    private val applicationContext = context.applicationContext
+    private val _uiState = MutableStateFlow(SettingsUiState())
+    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        loadSettings()
+        loadStatistics()
+    }
+
+    /**
+     * Charge les préférences de l'application.
+     */
+    private fun loadSettings() {
+        viewModelScope.launch {
+            settingsDataStore.photoQuality.collect { quality ->
+                _uiState.value = _uiState.value.copy(photoQuality = quality)
+            }
+        }
+    }
+
+    /**
+     * Charge les statistiques de la collection.
+     */
+    private fun loadStatistics() {
+        viewModelScope.launch {
+            val familyCount = repository.countFamilies()
+            val mineralCount = repository.countMinerals()
+            val entryCount = repository.countEntries()
+            val storageUsed = calculateStorageUsed()
+
+            _uiState.value = _uiState.value.copy(
+                totalFamilies = familyCount,
+                totalMinerals = mineralCount,
+                totalEntries = entryCount,
+                storageUsedMB = storageUsed
+            )
+        }
+    }
+
+    /**
+     * Calcule l'espace disque utilisé par les photos (en MB).
+     */
+    private fun calculateStorageUsed(): Long {
+        val photosDir = File(applicationContext.filesDir, "mineral_photos")
+        if (!photosDir.exists()) return 0
+
+        val totalBytes = photosDir.walkTopDown()
+            .filter { it.isFile }
+            .sumOf { it.length() }
+
+        return totalBytes / (1024 * 1024) // Convertir en MB
+    }
+
+    /**
+     * Change la qualité de compression des photos.
+     *
+     * @param quality Nouvelle qualité (LOW, MEDIUM, HIGH)
+     */
+    fun setPhotoQuality(quality: PhotoQuality) {
+        viewModelScope.launch {
+            val qualityValue = when (quality) {
+                PhotoQuality.LOW -> SettingsDataStore.QUALITY_LOW
+                PhotoQuality.MEDIUM -> SettingsDataStore.QUALITY_MEDIUM
+                PhotoQuality.HIGH -> SettingsDataStore.QUALITY_HIGH
+            }
+            settingsDataStore.setPhotoQuality(qualityValue)
+        }
+    }
+
+    /**
+     * Réinitialise complètement la base de données.
+     *
+     * ATTENTION : Supprime toutes les données de manière irréversible.
+     */
+    fun resetDatabase() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isResetting = true)
+            try {
+                repository.resetDatabase()
+                loadStatistics() // Recharger les stats après reset
+            } finally {
+                _uiState.value = _uiState.value.copy(
+                    isResetting = false,
+                    showResetConfirmation = false
+                )
+            }
+        }
+    }
+
+    /**
+     * Affiche la boîte de dialogue de confirmation de réinitialisation.
+     */
+    fun showResetConfirmation() {
+        _uiState.value = _uiState.value.copy(showResetConfirmation = true)
+    }
+
+    /**
+     * Cache la boîte de dialogue de confirmation de réinitialisation.
+     */
+    fun hideResetConfirmation() {
+        _uiState.value = _uiState.value.copy(showResetConfirmation = false)
+    }
+}
+
+/**
+ * État de l'UI pour l'écran des paramètres.
+ *
+ * @property photoQuality Qualité de compression actuelle des photos
+ * @property totalFamilies Nombre total de familles dans le référentiel
+ * @property totalMinerals Nombre total de minéraux dans le référentiel
+ * @property totalEntries Nombre total de spécimens dans la collection
+ * @property storageUsedMB Espace disque utilisé par les photos (en MB)
+ * @property isResetting Indique si une réinitialisation est en cours
+ * @property showResetConfirmation Affiche la boîte de dialogue de confirmation
+ */
+data class SettingsUiState(
+    val photoQuality: Int = SettingsDataStore.QUALITY_DEFAULT,
+    val totalFamilies: Int = 0,
+    val totalMinerals: Int = 0,
+    val totalEntries: Int = 0,
+    val storageUsedMB: Long = 0,
+    val isResetting: Boolean = false,
+    val showResetConfirmation: Boolean = false
+)
+
+/**
+ * Enumération des niveaux de qualité de compression des photos.
+ */
+enum class PhotoQuality {
+    LOW, MEDIUM, HIGH
+}

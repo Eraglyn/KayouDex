@@ -66,6 +66,12 @@ interface FamilyDao {
     // insertion idempotente pour import JSON
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(family: FamilyEntity): Long
+
+    @Query("SELECT COUNT(*) FROM families")
+    suspend fun countAll(): Int
+
+    @Query("DELETE FROM families")
+    suspend fun deleteAll()
 }
 
 /**
@@ -101,6 +107,9 @@ interface MineralDao {
 
     @Query("DELETE FROM minerals")
     suspend fun deleteAll()
+
+    @Query("SELECT COUNT(*) FROM minerals")
+    suspend fun countAll(): Int
 }
 
 /**
@@ -150,6 +159,12 @@ interface EntryDao {
 
     @Query("DELETE FROM collection_entries")
     suspend fun deleteAll()
+
+    @Query("SELECT COUNT(*) FROM collection_entries")
+    suspend fun countAll(): Int
+
+    @Query("SELECT * FROM collection_entries")
+    suspend fun getAllEntries(): List<EntryEntity>
 
     @Query("SELECT COUNT(*) FROM collection_entries WHERE mineral_id = :mineralId")
     suspend fun countByMineral(mineralId: Long): Int

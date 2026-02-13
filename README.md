@@ -60,12 +60,11 @@ L'application s'inspire du concept du Pokédex : un catalogue complet de minéra
 ### Court terme
 - Recherche et filtres (par nom, famille, caractéristiques)
 - Tri personnalisé des listes
-- Export de la collection (JSON/CSV)
 - Statistiques détaillées
 
 ### Long terme
-- Synchronisation cloud (Firebase/Supabase)
-- Partage de collection
+- Synchronisation cloud
+- Export de la collection (JSON/CSV)
 - Support multi-langues
 - Version tablette optimisée
 

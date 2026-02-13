@@ -176,4 +176,37 @@ interface KayouRepository {
      * @param id Identifiant du spécimen à supprimer
      */
     suspend fun deleteEntry(id: Long)
+
+    // ========== STATISTIQUES ET MAINTENANCE ==========
+
+    /**
+     * Compte le nombre total de familles dans le référentiel.
+     *
+     * @return Nombre total de familles
+     */
+    suspend fun countFamilies(): Int
+
+    /**
+     * Compte le nombre total de minéraux dans le référentiel.
+     *
+     * @return Nombre total de minéraux
+     */
+    suspend fun countMinerals(): Int
+
+    /**
+     * Compte le nombre total de spécimens dans la collection.
+     *
+     * @return Nombre total de spécimens
+     */
+    suspend fun countEntries(): Int
+
+    /**
+     * Réinitialise complètement la base de données.
+     *
+     * Supprime toutes les familles, minéraux et spécimens.
+     * Les photos associées sont également supprimées du stockage interne.
+     *
+     * ATTENTION : Cette action est irréversible !
+     */
+    suspend fun resetDatabase()
 }

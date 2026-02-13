@@ -201,8 +201,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.Top
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Minéraux: ${state.totalCount}", style = MaterialTheme.typography.titleMedium)
-                    Text("Collectés: ${state.collectedCount}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Collection: ${state.collectedCount}/${state.totalCount}", style = MaterialTheme.typography.titleMedium)
                     Text("Familles: ${state.families.size}", style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(
@@ -395,7 +394,7 @@ private fun MineralRow(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "$entryCount" + if (entryCount <= 1) " entrée" else " entrées",
+                    text = "$entryCount " + if (entryCount <= 1) "collecté" else "collectés",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight.Bold
                     )
