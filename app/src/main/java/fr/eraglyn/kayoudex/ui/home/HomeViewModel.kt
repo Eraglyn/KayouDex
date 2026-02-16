@@ -16,6 +16,24 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
+ * Options de regroupement pour l'affichage des minéraux.
+ */
+enum class GroupingMode {
+    /** Regroupement par famille (défaut) */
+    BY_FAMILY,
+    /** Regroupement par dureté */
+    BY_HARDNESS,
+    /** Regroupement par indice optique 1 */
+    BY_OPTICAL_INDEX_1,
+    /** Regroupement par biréfringence */
+    BY_BIREFRINGENCE,
+    /** Regroupement par système cristallin */
+    BY_CRYSTAL_SYSTEM,
+    /** Regroupement par statut de collection */
+    BY_COLLECTION_STATUS
+}
+
+/**
  * ViewModel pour l'écran d'accueil de l'application.
  *
  * Ce ViewModel gère l'état UI de l'écran d'accueil, orchestre les données réactives
@@ -93,6 +111,8 @@ import kotlinx.coroutines.launch
  *
  * @property families Liste des noms de familles triés
  * @property minerals Liste de tous les minéraux triés par (famille, nom)
+ * @property groupedMinerals Minéraux regroupés selon le mode de tri actif
+ * @property groupingMode Mode de regroupement actif
  * @property collectedCount Nombre de minéraux ayant au moins un spécimen
  * @property totalCount Nombre total de minéraux
  * @property familyCollectedStats Map<FamilyName, Pair<Collected, Total>> pour afficher les stats
@@ -107,6 +127,8 @@ import kotlinx.coroutines.launch
 data class HomeUiState(
     val families: List<String> = emptyList(),
     val minerals: List<Mineral> = emptyList(),
+    val groupedMinerals: Map<String, List<Mineral>> = emptyMap(),
+    val groupingMode: GroupingMode = GroupingMode.BY_FAMILY,
     val collectedCount: Int = 0,
     val totalCount: Int = 0,
     val familyCollectedStats: Map<String, Pair<Int, Int>> = emptyMap(),
@@ -149,7 +171,8 @@ private data class LocalUiState(
     val focusedId: Long?,
     val deleteMode: Boolean,
     val selected: Set<Long>,
-    val error: String?
+    val error: String?,
+    val groupingMode: GroupingMode
 )
 
 class HomeViewModel(
@@ -160,6 +183,7 @@ class HomeViewModel(
     private val isDeleteMode = MutableStateFlow(false)
     private val selectedForDeletion = MutableStateFlow<Set<Long>>(emptySet())
     private val errorFlow = MutableStateFlow<String?>(null)
+    private val groupingMode = MutableStateFlow(GroupingMode.BY_FAMILY)
 
     /**
      * Combine les données du Repository en un seul flux (chaîné car combine max 5 params).
@@ -190,9 +214,10 @@ class HomeViewModel(
         focusedMineralId,
         isDeleteMode,
         selectedForDeletion,
-        errorFlow
-    ) { focusedId, deleteMode, selected, error ->
-        LocalUiState(focusedId, deleteMode, selected, error)
+        errorFlow,
+        groupingMode
+    ) { focusedId, deleteMode, selected, error, mode ->
+        LocalUiState(focusedId, deleteMode, selected, error, mode)
     }
 
     /**
@@ -209,9 +234,14 @@ class HomeViewModel(
                 collected to total
             }
 
+        // Grouper les minéraux selon le mode de regroupement actif
+        val groupedMinerals = groupMinerals(sortedMinerals, localUi.groupingMode, repoData.entryCounts)
+
         HomeUiState(
             families = repoData.families.map { it.name }.sorted(),
             minerals = sortedMinerals,
+            groupedMinerals = groupedMinerals,
+            groupingMode = localUi.groupingMode,
             collectedCount = repoData.collectedCount,
             totalCount = sortedMinerals.size,
             familyCollectedStats = familyCollectedStats,
@@ -229,8 +259,115 @@ class HomeViewModel(
         initialValue = HomeUiState()
     )
 
+    /**
+     * Regroupe les minéraux selon le mode de regroupement spécifié.
+     * Les catégories et les minéraux sont triés selon le mode.
+     */
+    private fun groupMinerals(minerals: List<Mineral>, mode: GroupingMode, entryCounts: Map<Long, Int>): Map<String, List<Mineral>> {
+        return when (mode) {
+            GroupingMode.BY_FAMILY -> {
+                minerals.groupBy { it.familyName }
+            }
+            GroupingMode.BY_HARDNESS -> {
+                // Associer chaque catégorie à un ordre de tri
+                val hardnessOrder = mapOf(
+                    "Tendre (< 3)" to 0,
+                    "Moyen (3-5)" to 1,
+                    "Dur (5-7)" to 2,
+                    "Très dur (≥ 7)" to 3,
+                    "Dureté inconnue" to 4
+                )
+
+                minerals
+                    .groupBy { mineral ->
+                        mineral.hardness?.let {
+                            when {
+                                it < 3.0 -> "Tendre (< 3)"
+                                it < 5.0 -> "Moyen (3-5)"
+                                it < 7.0 -> "Dur (5-7)"
+                                else -> "Très dur (≥ 7)"
+                            }
+                        } ?: "Dureté inconnue"
+                    }
+                    .mapValues { (_, groupMinerals) ->
+                        // Trier les minéraux par dureté croissante dans chaque catégorie
+                        groupMinerals.sortedBy { it.hardness ?: Double.MAX_VALUE }
+                    }
+                    .toSortedMap(compareBy { hardnessOrder[it] ?: Int.MAX_VALUE })
+            }
+            GroupingMode.BY_OPTICAL_INDEX_1 -> {
+                // Associer chaque catégorie à un ordre de tri
+                val opticalOrder = mapOf(
+                    "Indice faible (< 1.5)" to 0,
+                    "Indice moyen (1.5-1.7)" to 1,
+                    "Indice élevé (1.7-1.9)" to 2,
+                    "Indice très élevé (≥ 1.9)" to 3,
+                    "Indice inconnu" to 4
+                )
+
+                minerals
+                    .groupBy { mineral ->
+                        mineral.opticalIndex1?.let {
+                            when {
+                                it < 1.5 -> "Indice faible (< 1.5)"
+                                it < 1.7 -> "Indice moyen (1.5-1.7)"
+                                it < 1.9 -> "Indice élevé (1.7-1.9)"
+                                else -> "Indice très élevé (≥ 1.9)"
+                            }
+                        } ?: "Indice inconnu"
+                    }
+                    .mapValues { (_, groupMinerals) ->
+                        // Trier les minéraux par indice optique croissant dans chaque catégorie
+                        groupMinerals.sortedBy { it.opticalIndex1 ?: Double.MAX_VALUE }
+                    }
+                    .toSortedMap(compareBy { opticalOrder[it] ?: Int.MAX_VALUE })
+            }
+            GroupingMode.BY_BIREFRINGENCE -> {
+                minerals
+                    .groupBy { mineral ->
+                        mineral.birefringence.ifBlank { "Biréfringence inconnue" }
+                    }
+                    .mapValues { (_, groupMinerals) ->
+                        // Trier par ordre alphabétique de nom
+                        groupMinerals.sortedBy { it.name }
+                    }
+                    .toSortedMap(compareBy { it })
+            }
+            GroupingMode.BY_CRYSTAL_SYSTEM -> {
+                minerals
+                    .groupBy { mineral ->
+                        mineral.crystalSystem.ifBlank { "Système inconnu" }
+                    }
+                    .mapValues { (_, groupMinerals) ->
+                        // Trier par ordre alphabétique de nom
+                        groupMinerals.sortedBy { it.name }
+                    }
+                    .toSortedMap(compareBy { it })
+            }
+            GroupingMode.BY_COLLECTION_STATUS -> {
+                minerals
+                    .groupBy { mineral ->
+                        val count = entryCounts[mineral.id] ?: 0
+                        if (count > 0) "Collectés" else "Non collectés"
+                    }
+                    .mapValues { (_, groupMinerals) ->
+                        // Trier par nombre de spécimens décroissant, puis par ordre alphabétique
+                        groupMinerals.sortedWith(
+                            compareByDescending<Mineral> { entryCounts[it.id] ?: 0 }
+                                .thenBy { it.name }
+                        )
+                    }
+                    .toSortedMap(compareBy { if (it == "Collectés") 0 else 1 })
+            }
+        }
+    }
+
     fun setFocused(mineralId: Long) {
         focusedMineralId.value = mineralId
+    }
+
+    fun setGroupingMode(mode: GroupingMode) {
+        groupingMode.value = mode
     }
 
     fun toggleDeleteMode() {
@@ -255,7 +392,8 @@ class HomeViewModel(
         crystalSystem: String,
         hardness: Double?,
         optical1: Double?,
-        optical2: Double?
+        optical2: Double?,
+        birefringence: String
     ) = viewModelScope.launch {
         runCatching {
             repo.addMineral(
@@ -265,7 +403,8 @@ class HomeViewModel(
                     crystalSystem = crystalSystem,
                     hardness = hardness,
                     opticalIndex1 = optical1,
-                    opticalIndex2 = optical2
+                    opticalIndex2 = optical2,
+                    birefringence = birefringence
                 )
             )
         }.onFailure { errorFlow.value = it.message ?: "Erreur ajout minéral" }

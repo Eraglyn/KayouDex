@@ -67,6 +67,11 @@ fun AddEntryDialog(
 
     var formError by remember { mutableStateOf<String?>(null) }
 
+    // Si on repasse en RAW, on vide la forme automatiquement
+    LaunchedEffect(cutState) {
+        if (cutState == CutState.RAW) cutShape = ""
+    }
+
     // Demande de permission pour accéder aux photos
     val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Manifest.permission.READ_MEDIA_IMAGES
@@ -104,107 +109,39 @@ fun AddEntryDialog(
         title = { Text("Ajouter une entrée") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = color,
-                    onValueChange = { color = it.capitalizeFirstLetter() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Couleur") },
-                    singleLine = true
+                EntryFormFields(
+                    color = color,
+                    onColorChange = { color = it },
+                    cutState = cutState,
+                    onCutStateChange = { cutState = it },
+                    cutShape = cutShape,
+                    onCutShapeChange = { cutShape = it },
+                    provenance = provenance,
+                    onProvenanceChange = { provenance = it }
                 )
 
-                CutStateSelector(
-                    selected = cutState,
-                    onSelected = { cutState = it }
-                )
-
-                OutlinedTextField(
-                    value = cutShape,
-                    onValueChange = { cutShape = it.capitalizeFirstLetter() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Forme (si taillée)") },
-                    singleLine = true,
-                    enabled = cutState == CutState.CUT
-                )
-
-                OutlinedTextField(
-                    value = provenance,
-                    onValueChange = { provenance = it.capitalizeFirstLetter() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Provenance") },
-                    singleLine = true
-                )
-
-                // Section photo
-                Text("Photo", style = MaterialTheme.typography.labelMedium)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Prévisualisation de la photo
-                    if (photoUri != null) {
-                        AsyncImage(
-                            model = photoUri,
-                            contentDescription = "Photo sélectionnée",
-                            placeholder = painterResource(R.drawable.inconnu),
-                            error = painterResource(R.drawable.inconnu),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(R.drawable.inconnu),
-                            contentDescription = "Aucune photo",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-                    }
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        OutlinedButton(
-                            onClick = {
-                                // Vérifier la permission
-                                when {
-                                    ContextCompat.checkSelfPermission(
-                                        context,
-                                        permission
-                                    ) == PackageManager.PERMISSION_GRANTED -> {
-                                        photoPickerLauncher.launch("image/*")
-                                    }
-                                    else -> {
-                                        permissionLauncher.launch(permission)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = null)
-                            Spacer(Modifier.size(8.dp))
-                            Text("Choisir une photo")
-                        }
-
-                        if (photoUri != null) {
-                            OutlinedButton(
-                                onClick = {
-                                    // Supprimer la photo temporaire
-                                    photoUri?.let { PhotoManager.deletePhoto(it) }
-                                    photoUri = null
-                                    tempSelectedUri = null
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Default.Delete, contentDescription = null)
-                                Spacer(Modifier.size(8.dp))
-                                Text("Supprimer")
+                EntryPhotoSection(
+                    photoUri = photoUri,
+                    tempSelectedUri = tempSelectedUri,
+                    onSelectPhoto = {
+                        when {
+                            ContextCompat.checkSelfPermission(
+                                context,
+                                permission
+                            ) == PackageManager.PERMISSION_GRANTED -> {
+                                photoPickerLauncher.launch("image/*")
+                            }
+                            else -> {
+                                permissionLauncher.launch(permission)
                             }
                         }
+                    },
+                    onDeletePhoto = {
+                        photoUri?.let { PhotoManager.deletePhoto(it) }
+                        photoUri = null
+                        tempSelectedUri = null
                     }
-                }
+                )
 
                 formError?.let {
                     Text(
@@ -307,109 +244,41 @@ fun EditEntryDialog(
         title = { Text("Modifier l'entrée") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = color,
-                    onValueChange = { color = it.capitalizeFirstLetter() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Couleur") },
-                    singleLine = true
+                EntryFormFields(
+                    color = color,
+                    onColorChange = { color = it },
+                    cutState = cutState,
+                    onCutStateChange = { cutState = it },
+                    cutShape = cutShape,
+                    onCutShapeChange = { cutShape = it },
+                    provenance = provenance,
+                    onProvenanceChange = { provenance = it }
                 )
 
-                CutStateSelector(
-                    selected = cutState,
-                    onSelected = { cutState = it }
-                )
-
-                OutlinedTextField(
-                    value = cutShape,
-                    onValueChange = { cutShape = it.capitalizeFirstLetter() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Forme (si taillée)") },
-                    singleLine = true,
-                    enabled = cutState == CutState.CUT
-                )
-
-                OutlinedTextField(
-                    value = provenance,
-                    onValueChange = { provenance = it.capitalizeFirstLetter() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Provenance") },
-                    singleLine = true
-                )
-
-                // Section photo
-                Text("Photo", style = MaterialTheme.typography.labelMedium)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Prévisualisation de la photo
-                    if (photoUri != null) {
-                        AsyncImage(
-                            model = photoUri,
-                            contentDescription = "Photo sélectionnée",
-                            placeholder = painterResource(R.drawable.inconnu),
-                            error = painterResource(R.drawable.inconnu),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(R.drawable.inconnu),
-                            contentDescription = "Aucune photo",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-                    }
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        OutlinedButton(
-                            onClick = {
-                                // Vérifier la permission
-                                when {
-                                    ContextCompat.checkSelfPermission(
-                                        context,
-                                        permission
-                                    ) == PackageManager.PERMISSION_GRANTED -> {
-                                        photoPickerLauncher.launch("image/*")
-                                    }
-                                    else -> {
-                                        permissionLauncher.launch(permission)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = null)
-                            Spacer(Modifier.size(8.dp))
-                            Text("Choisir une photo")
-                        }
-
-                        if (photoUri != null) {
-                            OutlinedButton(
-                                onClick = {
-                                    // Supprimer la photo si ce n'est pas l'originale
-                                    if (photoUri != originalPhotoUri) {
-                                        photoUri?.let { PhotoManager.deletePhoto(it) }
-                                    }
-                                    photoUri = null
-                                    tempSelectedUri = null
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Default.Delete, contentDescription = null)
-                                Spacer(Modifier.size(8.dp))
-                                Text("Supprimer")
+                EntryPhotoSection(
+                    photoUri = photoUri,
+                    tempSelectedUri = tempSelectedUri,
+                    onSelectPhoto = {
+                        when {
+                            ContextCompat.checkSelfPermission(
+                                context,
+                                permission
+                            ) == PackageManager.PERMISSION_GRANTED -> {
+                                photoPickerLauncher.launch("image/*")
+                            }
+                            else -> {
+                                permissionLauncher.launch(permission)
                             }
                         }
+                    },
+                    onDeletePhoto = {
+                        if (photoUri != originalPhotoUri) {
+                            photoUri?.let { PhotoManager.deletePhoto(it) }
+                        }
+                        photoUri = null
+                        tempSelectedUri = null
                     }
-                }
+                )
 
                 formError?.let {
                     Text(
@@ -452,7 +321,7 @@ fun EditEntryDialog(
 }
 
 @Composable
-private fun CutStateSelector(
+internal fun CutStateSelector(
     selected: CutState,
     onSelected: (CutState) -> Unit
 ) {

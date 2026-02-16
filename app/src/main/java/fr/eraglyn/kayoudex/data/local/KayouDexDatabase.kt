@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 @Database(
     entities = [FamilyEntity::class, MineralEntity::class, EntryEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class KayouDexDatabase : RoomDatabase() {
@@ -58,13 +58,14 @@ abstract class KayouDexDatabase : RoomDatabase() {
     }
 }
 
-/** DTO JSON legacy */
+/** DTO JSON */
 private data class MineralJsonDto(
     @SerializedName("nom") val nom: String,
     @SerializedName("famille") val famille: String,
     @SerializedName("durete") val durete: Double? = null,
-    @SerializedName("indiceOptiqueN1") val indiceOptiqueN1: Double? = null,
-    @SerializedName("indiceOptiqueN2") val indiceOptiqueN2: Double? = null,
+    @SerializedName("indiceOptiqueMin") val indiceOptiqueMin: Double? = null,
+    @SerializedName("indiceOptiqueMax") val indiceOptiqueMax: Double? = null,
+    @SerializedName("birefringence") val birefringence: String? = null,
     @SerializedName("systemeCristallin") val systemeCristallin: String? = null
 )
 
@@ -74,26 +75,21 @@ private class PrepopulateCallback(
 
     override fun onCreate(db: SupportSQLiteDatabase) {
         super.onCreate(db)
-        // Import au 1er lancement de la DB
+        // Import au 1er lancement de la DB (bloquant pour garantir l'import)
         CoroutineScope(Dispatchers.IO).launch {
             runCatching {
+                Log.d("KayouDexDB", "Début du chargement des données depuis minerals.json")
                 prepopulateFromJson(appContext, R.raw.minerals)
-            }.onFailure {
-                // volontairement silencieux ici; en prod tu peux logger
+                Log.d("KayouDexDB", "Chargement terminé avec succès")
+            }.onFailure { e ->
+                Log.e("KayouDexDB", "Erreur lors du chargement des données: ${e.message}", e)
             }
         }
     }
-
-    // Si tu veux ré-import à CHAQUE ouverture, décommente:
-//     override fun onOpen(db: SupportSQLiteDatabase) {
-//         super.onOpen(db)
-//         CoroutineScope(Dispatchers.IO).launch {
-//             runCatching { prepopulateFromJson(appContext, R.raw.minerals) }.onFailure { Log.d("ImportJson","Erreur onOpenJson") }
-//         }
-//     }
 }
 
 private suspend fun prepopulateFromJson(context: Context, @RawRes rawResId: Int) {
+    Log.d("KayouDexDB", "=== Début prepopulateFromJson ===")
     val database = KayouDexDatabase.getDatabase(context)
     val familyDao = database.familyDao()
     val mineralDao = database.mineralDao()
@@ -103,11 +99,18 @@ private suspend fun prepopulateFromJson(context: Context, @RawRes rawResId: Int)
             .bufferedReader()
             .use { it.readText() }
     }
+    Log.d("KayouDexDB", "JSON lu, longueur: ${jsonText.length}")
 
     val dtoArray = Gson().fromJson(jsonText, Array<MineralJsonDto>::class.java) ?: emptyArray()
-    if (dtoArray.isEmpty()) return
+    Log.d("KayouDexDB", "Nombre de minéraux à importer: ${dtoArray.size}")
+    if (dtoArray.isEmpty()) {
+        Log.w("KayouDexDB", "Le tableau de minéraux est vide!")
+        return
+    }
 
     database.withTransaction {
+        var familyCount = 0
+        var mineralCount = 0
         dtoArray.forEach { dto ->
             val familyName = dto.famille.trim()
             val mineralName = dto.nom.trim()
@@ -116,6 +119,7 @@ private suspend fun prepopulateFromJson(context: Context, @RawRes rawResId: Int)
 
             // 1) upsert famille
             familyDao.insertIgnore(FamilyEntity(name = familyName))
+            familyCount++
 
             // 2) récupérer familyId
             val family = familyDao.getByName(familyName) ?: return@forEach
@@ -127,10 +131,18 @@ private suspend fun prepopulateFromJson(context: Context, @RawRes rawResId: Int)
                     familyId = family.id,
                     crystalSystem = dto.systemeCristallin?.trim().takeUnless { it.isNullOrBlank() } ?: "Inconnu",
                     hardness = dto.durete,
-                    opticalIndex1 = dto.indiceOptiqueN1,
-                    opticalIndex2 = dto.indiceOptiqueN2
+                    opticalIndex1 = dto.indiceOptiqueMin,
+                    opticalIndex2 = dto.indiceOptiqueMax,
+                    birefringence = dto.birefringence?.trim().takeUnless { it.isNullOrBlank() } ?: "Inconnu"
                 )
             )
+            mineralCount++
         }
+        Log.d("KayouDexDB", "Import terminé: $familyCount familles tentées, $mineralCount minéraux tentés")
     }
+
+    // Vérification finale
+    val finalFamilyCount = familyDao.countAll()
+    val finalMineralCount = mineralDao.countAll()
+    Log.d("KayouDexDB", "=== Fin prepopulateFromJson === Familles: $finalFamilyCount, Minéraux: $finalMineralCount")
 }

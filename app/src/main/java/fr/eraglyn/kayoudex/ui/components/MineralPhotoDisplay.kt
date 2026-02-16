@@ -9,17 +9,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import fr.eraglyn.kayoudex.R
+import fr.eraglyn.kayoudex.ui.theme.getDefaultMineralImage
 
 /**
  * Affiche une photo de minéral avec fallback automatique sur l'image par défaut.
  *
  * Ce composant gère automatiquement les cas où l'URI est null, vide ou invalide,
- * en affichant l'image par défaut (R.drawable.inconnu).
+ * en affichant l'image par défaut adaptée au thème (light/dark mode).
  *
  * Utilise Coil pour le chargement asynchrone et le cache des images.
  *
@@ -39,7 +38,7 @@ fun MineralPhotoDisplay(
     cornerRadius: Dp = 8.dp,
     contentScale: ContentScale = ContentScale.Crop
 ) {
-    val defaultPainter = painterResource(id = R.drawable.inconnu)
+    val defaultPainter = getDefaultMineralImage()
 
     if (!photoUri.isNullOrBlank()) {
         AsyncImage(

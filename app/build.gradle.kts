@@ -78,10 +78,24 @@ dependencies {
     // DataStore pour les préférences
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
+    // Tests unitaires (JVM)
     testImplementation(libs.junit)
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("io.mockk:mockk:1.13.13")
+    testImplementation("app.cash.turbine:turbine:1.1.0") // Pour tester les Flows
+    testImplementation("androidx.arch.core:core-testing:2.2.0") // Pour InstantTaskExecutorRule
+
+    // Tests instrumentés (Android)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    androidTestImplementation("androidx.room:room-testing:2.6.1")
+
+    // Debug (pour les previews Compose et tests UI)
+    debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 //configurations.configureEach {
 //    resolutionStrategy {

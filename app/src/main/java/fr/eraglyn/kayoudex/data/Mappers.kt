@@ -82,7 +82,8 @@ fun MineralEntity.toDomain(familyName: String): Mineral = Mineral(
     crystalSystem = crystalSystem,
     hardness = hardness,
     opticalIndex1 = opticalIndex1,
-    opticalIndex2 = opticalIndex2
+    opticalIndex2 = opticalIndex2,
+    birefringence = birefringence
 )
 
 /**
@@ -99,7 +100,8 @@ fun Mineral.toEntity(): MineralEntity = MineralEntity(
     crystalSystem = crystalSystem,
     hardness = hardness,
     opticalIndex1 = opticalIndex1,
-    opticalIndex2 = opticalIndex2
+    opticalIndex2 = opticalIndex2,
+    birefringence = birefringence
 )
 
 /**

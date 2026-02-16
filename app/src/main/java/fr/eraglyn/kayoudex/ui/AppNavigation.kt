@@ -2,6 +2,7 @@ package fr.eraglyn.kayoudex.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -11,6 +12,18 @@ import fr.eraglyn.kayoudex.ServiceLocator
 import fr.eraglyn.kayoudex.ui.home.HomeRoute
 import fr.eraglyn.kayoudex.ui.mineral.MineralDetailRoute
 import fr.eraglyn.kayoudex.ui.settings.SettingsScreen
+
+/**
+ * Navigation sécurisée pour éviter les doubles clics.
+ *
+ * Vérifie que la navigation arrière est possible avant de l'effectuer.
+ * Cela évite les crashes ou écrans blancs lors de doubles clics rapides.
+ */
+private fun NavController.safePopBackStack() {
+    if (currentBackStackEntry != null && previousBackStackEntry != null) {
+        popBackStack()
+    }
+}
 
 @Composable
 fun AppNavigation() {
@@ -31,7 +44,7 @@ fun AppNavigation() {
         }
 
         composable("settings") {
-            SettingsScreen(onBack = { navController.popBackStack() })
+            SettingsScreen(onBack = { navController.safePopBackStack() })
         }
 
         composable(
@@ -42,7 +55,7 @@ fun AppNavigation() {
             MineralDetailRoute(
                 mineralId = mineralId,
                 repo = repo,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.safePopBackStack() }
             )
         }
     }

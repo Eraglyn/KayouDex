@@ -40,11 +40,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Force l'ouverture de la DB en avance pour éviter le lag au premier accès
+
+        // Force l'ouverture de la DB en avance et vérifie qu'elle est initialisée
         lifecycleScope.launch(Dispatchers.IO) {
             val db = KayouDexDatabase.getDatabase(applicationContext)
-            db.familyDao().getByName("dummy")
+
+            // Vérifier si la base de données est vide
+            val familyCount = db.familyDao().countAll()
+            val mineralCount = db.mineralDao().countAll()
+
+            if (familyCount == 0 && mineralCount == 0) {
+                // La base est vide, charger les données par défaut
+                android.util.Log.d("MainActivity", "Base de données vide, chargement des données par défaut...")
+                KayouDexDatabase.loadDefaultData(applicationContext)
+                android.util.Log.d("MainActivity", "Données chargées avec succès")
+            } else {
+                android.util.Log.d("MainActivity", "Base de données déjà initialisée (Familles: $familyCount, Minéraux: $mineralCount)")
+            }
         }
+
         setContent {
             KayouDexTheme {
                 AppNavigation()

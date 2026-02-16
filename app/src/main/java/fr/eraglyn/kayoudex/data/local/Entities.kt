@@ -96,6 +96,7 @@ data class FamilyEntity(
  * @property hardness Dureté sur l'échelle de Mohs (optionnel)
  * @property opticalIndex1 Indice de réfraction minimum (optionnel)
  * @property opticalIndex2 Indice de réfraction maximum (optionnel)
+ * @property birefringence Biréfringence (ex: "Isotrope", "Anisotrope", "Opaque")
  */
 @Entity(
     tableName = "minerals",
@@ -119,7 +120,8 @@ data class MineralEntity(
     @ColumnInfo(name = "crystal_system") val crystalSystem: String,
     val hardness: Double?,
     @ColumnInfo(name = "optical_index_1") val opticalIndex1: Double?,
-    @ColumnInfo(name = "optical_index_2") val opticalIndex2: Double?
+    @ColumnInfo(name = "optical_index_2") val opticalIndex2: Double?,
+    val birefringence: String
 )
 
 /**

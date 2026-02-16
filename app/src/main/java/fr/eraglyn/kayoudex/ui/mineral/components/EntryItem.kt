@@ -66,7 +66,7 @@ fun EntryItem(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = "État : $cutStateLabel",
+                    text = "État : $cutStateLabel" + if (entry.cutState == CutState.CUT) " (${entry.cutShape ?: "N/A"})" else "",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(

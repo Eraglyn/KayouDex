@@ -34,6 +34,7 @@ data class Family(
  * @property hardness Dureté sur l'échelle de Mohs (1-10), null si inconnue
  * @property opticalIndex1 Indice de réfraction minimum, null si inconnu
  * @property opticalIndex2 Indice de réfraction maximum, null si inconnu
+ * @property birefringence Biréfringence (ex: "Isotrope", "Anisotrope", "Opaque")
  */
 data class Mineral(
     val id: Long,
@@ -43,7 +44,8 @@ data class Mineral(
     val crystalSystem: String,
     val hardness: Double?,
     val opticalIndex1: Double?,
-    val opticalIndex2: Double?
+    val opticalIndex2: Double?,
+    val birefringence: String
 )
 
 /**
@@ -84,6 +86,7 @@ data class CollectionEntry(
  * @property hardness Dureté Mohs, null si inconnue
  * @property opticalIndex1 Indice de réfraction min, null si inconnu
  * @property opticalIndex2 Indice de réfraction max, null si inconnu
+ * @property birefringence Biréfringence (ex: "Isotrope", "Anisotrope", "Opaque")
  */
 data class MineralCreate(
     val name: String,
@@ -91,7 +94,8 @@ data class MineralCreate(
     val crystalSystem: String,
     val hardness: Double?,
     val opticalIndex1: Double?,
-    val opticalIndex2: Double?
+    val opticalIndex2: Double?,
+    val birefringence: String
 )
 
 /**

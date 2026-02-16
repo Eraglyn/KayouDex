@@ -99,6 +99,7 @@ import fr.eraglyn.kayoudex.utils.capitalizeFirstLetter
  * @property hardness Dureté Mohs (optionnel, ex: 7.0)
  * @property optical1 Indice de réfraction min (optionnel)
  * @property optical2 Indice de réfraction max (optionnel)
+ * @property birefringence Biréfringence (ex: "Isotrope", "Anisotrope", "Opaque")
  */
 data class AddMineralForm(
     val name: String,
@@ -106,7 +107,8 @@ data class AddMineralForm(
     val crystalSystem: String,
     val hardness: Double?,
     val optical1: Double?,
-    val optical2: Double?
+    val optical2: Double?,
+    val birefringence: String
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,6 +130,7 @@ fun AddMineralDialog(
     var hardnessText by remember { mutableStateOf("") }
     var optical1Text by remember { mutableStateOf("") }
     var optical2Text by remember { mutableStateOf("") }
+    var birefringence by remember { mutableStateOf("") }
 
     var familyExpanded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -251,6 +254,14 @@ fun AddMineralDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                OutlinedTextField(
+                    value = birefringence,
+                    onValueChange = { birefringence = it.capitalizeFirstLetter() },
+                    label = { Text("Biréfringence *") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 error?.let {
                     Text(
                         text = it,
@@ -264,7 +275,8 @@ fun AddMineralDialog(
             Button(onClick = {
                 val trimmedName = name.trim()
                 val trimmedCrystal = crystalSystem.trim()
-                val family = effectiveFamily
+                val trimmedBirefringence = birefringence.trim()
+                val family = effectiveFamily.trim()
 
                 val hardness = parseNullableDouble(hardnessText)
                 val optical1 = parseNullableDouble(optical1Text)
@@ -274,6 +286,7 @@ fun AddMineralDialog(
                     trimmedName.isBlank() -> error = "Le nom est obligatoire."
                     family.isBlank() -> error = "La famille est obligatoire."
                     trimmedCrystal.isBlank() -> error = "Le système cristallin est obligatoire."
+                    trimmedBirefringence.isBlank() -> error = "La biréfringence est obligatoire."
                     hardnessText.isNotBlank() && hardness == null ->
                         error = "Dureté invalide."
                     optical1Text.isNotBlank() && optical1 == null ->
@@ -289,7 +302,8 @@ fun AddMineralDialog(
                                 crystalSystem = trimmedCrystal,
                                 hardness = hardness,
                                 optical1 = optical1,
-                                optical2 = optical2
+                                optical2 = optical2,
+                                birefringence = trimmedBirefringence
                             )
                         )
                     }

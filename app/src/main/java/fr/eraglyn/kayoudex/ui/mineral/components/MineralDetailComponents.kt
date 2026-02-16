@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
@@ -72,8 +74,11 @@ fun MineralDetailDialog(
             }
         },
         text = {
+            val scrollState = rememberScrollState()
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Photo en grand (carré)
@@ -94,14 +99,9 @@ fun MineralDetailDialog(
                 ) {
                     CharacteristicText("Système cristallin : ${mineral.crystalSystem}")
                     CharacteristicText("Dureté : ${mineral.hardness?.toString() ?: "N/A"}")
-                    CharacteristicText("Indice optique 1 : ${mineral.opticalIndex1?.toString() ?: "N/A"}")
-                    CharacteristicText("Indice optique 2 : ${mineral.opticalIndex2?.toString() ?: "N/A"}")
-                }
-
-                // Caractéristiques du spécimen
-                CharacteristicsSection(
-                    title = "Caractéristiques du spécimen"
-                ) {
+                    CharacteristicText("Indice optique min : ${mineral.opticalIndex1?.toString() ?: "N/A"}")
+                    CharacteristicText("Indice optique max : ${mineral.opticalIndex2?.toString() ?: "N/A"}")
+                    CharacteristicText("Biréfringence : ${mineral.birefringence}")
                     CharacteristicText("Couleur : ${focusedEntry.color ?: "N/A"}")
                     CharacteristicText(
                         "État : ${when (focusedEntry.cutState) {
@@ -114,6 +114,7 @@ fun MineralDetailDialog(
                     }
                     CharacteristicText("Provenance : ${focusedEntry.provenance ?: "N/A"}")
                 }
+
             }
         },
         confirmButton = {}

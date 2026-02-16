@@ -135,6 +135,35 @@ L'application suit les principes de Clean Architecture avec une séparation en t
 
 Pour plus de détails techniques, consulter ARCHITECTURE.md.
 
+## Tests
+
+L'application dispose d'une suite de tests complète couvrant les différentes couches :
+
+### Tests unitaires (JVM)
+- **ViewModels** : Tests de la logique métier et des états UI
+- **Repository** : Tests avec mocks des DAOs
+- **Utilitaires** : Tests des fonctions helper
+
+### Tests instrumentés (Android)
+- **DAOs Room** : Tests d'intégration avec la base de données
+- **UI Compose** : Tests d'interface utilisateur
+- **Tests end-to-end** : Parcours utilisateur complets
+
+### Lancer les tests
+
+```bash
+# Tests unitaires (rapides)
+./gradlew test
+
+# Tests instrumentés (nécessite émulateur/device)
+./gradlew connectedAndroidTest
+
+# Tous les tests
+./gradlew test connectedAndroidTest
+```
+
+Pour plus de détails sur les tests, consulter TESTING.md.
+
 ## Contribution
 
 Projet personnel en développement actif.

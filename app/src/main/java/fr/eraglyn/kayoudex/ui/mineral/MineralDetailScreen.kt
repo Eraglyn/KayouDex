@@ -1,7 +1,6 @@
 // File: app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/MineralDetailScreen.kt
 package fr.eraglyn.kayoudex.ui.mineral
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,15 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,12 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import fr.eraglyn.kayoudex.R
 import fr.eraglyn.kayoudex.domain.CollectionEntry
 import fr.eraglyn.kayoudex.domain.CollectionEntryCreate
 import fr.eraglyn.kayoudex.domain.CutState
@@ -52,6 +42,9 @@ import fr.eraglyn.kayoudex.ui.mineral.components.EditEntryDialog
 import fr.eraglyn.kayoudex.ui.mineral.components.EntryItem
 import fr.eraglyn.kayoudex.ui.mineral.components.MineralDetailDialog
 import fr.eraglyn.kayoudex.ui.mineral.components.MineralPhoto
+import fr.eraglyn.kayoudex.ui.components.KayouDexTopAppBar
+import fr.eraglyn.kayoudex.ui.components.ErrorDialog
+import fr.eraglyn.kayoudex.ui.components.ConfirmationDialog
 
 @Composable
 fun MineralDetailRoute(
@@ -115,31 +108,22 @@ fun MineralDetailScreen(
         )
     }
 
-    if (entryToDeleteId != -1L) {
-        AlertDialog(
-            onDismissRequest = { entryToDeleteId = -1L },
-            title = { Text("Confirmer la suppression") },
-            text = { Text("Supprimer cette entrée de collection ?") },
-            confirmButton = {
-                Button(onClick = {
-                    onDeleteEntry(entryToDeleteId)
-                    entryToDeleteId = -1L
-                }) { Text("Supprimer") }
-            },
-            dismissButton = {
-                Button(onClick = { entryToDeleteId = -1L }) { Text("Annuler") }
-            }
-        )
-    }
+    ConfirmationDialog(
+        visible = entryToDeleteId != -1L,
+        title = "Confirmer la suppression",
+        message = "Supprimer cette entrée de collection ?",
+        confirmButtonText = "Supprimer",
+        onConfirm = {
+            onDeleteEntry(entryToDeleteId)
+            entryToDeleteId = -1L
+        },
+        onDismiss = { entryToDeleteId = -1L }
+    )
 
-    state.error?.let { msg ->
-        AlertDialog(
-            onDismissRequest = onDismissError,
-            title = { Text("Erreur") },
-            text = { Text(msg) },
-            confirmButton = { Button(onClick = onDismissError) { Text("OK") } }
-        )
-    }
+    ErrorDialog(
+        errorMessage = state.error,
+        onDismiss = onDismissError
+    )
 
     if (showDetailDialog && state.mineral != null && state.focusedEntry != null) {
         MineralDetailDialog(
@@ -151,42 +135,9 @@ fun MineralDetailScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.geode_icon),
-                            contentDescription = "Icône géode",
-                            modifier = Modifier.size(32.dp)
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        Text(
-                            text = "KayouDex",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.SemiBold)
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        Image(
-                            painter = painterResource(id = R.drawable.geode_icon),
-                            contentDescription = "Icône géode",
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+            KayouDexTopAppBar(
+                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
+                onNavigationClick = onBack
             )
         }
     ) { inner ->
@@ -246,8 +197,9 @@ fun MineralDetailScreen(
                         // Caractéristiques
                         Text("Système cristallin : ${mineral.crystalSystem}", style = MaterialTheme.typography.bodySmall)
                         Text("Dureté : ${mineral.hardness?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
-                        Text("Indice optique 1 : ${mineral.opticalIndex1?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
-                        Text("Indice optique 2 : ${mineral.opticalIndex2?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
+                        Text("Indice optique min : ${mineral.opticalIndex1?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
+                        Text("Indice optique max : ${mineral.opticalIndex2?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
+                        Text("Biréfringence : ${mineral.birefringence}", style = MaterialTheme.typography.bodySmall)
                     }
 
                     // Colonne droite : entrée en focus
@@ -264,17 +216,18 @@ fun MineralDetailScreen(
 
                         // Caractéristiques focus
                         val f = state.focusedEntry
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(f?.color ?: "N/A", style = MaterialTheme.typography.bodySmall)
-                            Text(
-                                when (f?.cutState) {
-                                    CutState.CUT -> f.cutShape ?: "Taillée"
-                                    CutState.RAW -> "Brute"
-                                    null -> "N/A"
-                                },
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Text(f?.provenance ?: "N/A", style = MaterialTheme.typography.bodySmall)
+                        if (f != null) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(f.color ?: "N/A", style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    when (f.cutState) {
+                                        CutState.CUT -> f.cutShape ?: "Taillée"
+                                        CutState.RAW -> "Brute"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(f.provenance ?: "N/A", style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
@@ -321,7 +274,15 @@ fun MineralDetailScreen(
                         EntryItem(
                             entry = entry,
                             isFocused = state.focusedEntryId == entry.id,
-                            onClick = { onFocusEntry(entry.id) },
+                            onClick = {
+                                if (state.focusedEntryId == entry.id) {
+                                    // Si déjà en focus, ouvrir le dialog de détail
+                                    showDetailDialog = true
+                                } else {
+                                    // Sinon, mettre en focus
+                                    onFocusEntry(entry.id)
+                                }
+                            },
                             onEdit = {
                                 onFocusEntry(entry.id)
                                 entryToEdit = entry

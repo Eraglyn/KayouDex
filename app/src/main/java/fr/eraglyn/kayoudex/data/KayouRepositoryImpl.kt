@@ -204,7 +204,8 @@ class KayouRepositoryImpl(
             crystalSystem = create.crystalSystem.trim(),
             hardness = create.hardness,
             opticalIndex1 = create.opticalIndex1,
-            opticalIndex2 = create.opticalIndex2
+            opticalIndex2 = create.opticalIndex2,
+            birefringence = create.birefringence.trim()
         )
         return mineralDao.insert(entity)
     }
