@@ -1,27 +1,15 @@
 // File: app/src/main/java/fr/eraglyn/kayoudex/ui/mineral/MineralDetailScreen.kt
 package fr.eraglyn.kayoudex.ui.mineral
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,35 +19,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.eraglyn.kayoudex.domain.CollectionEntry
 import fr.eraglyn.kayoudex.domain.CollectionEntryCreate
-import fr.eraglyn.kayoudex.domain.CutState
 import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.ui.mineral.components.AddEntryDialog
 import fr.eraglyn.kayoudex.ui.mineral.components.EditEntryDialog
-import fr.eraglyn.kayoudex.ui.mineral.components.EntryItem
 import fr.eraglyn.kayoudex.ui.mineral.components.MineralDetailDialog
-import fr.eraglyn.kayoudex.ui.mineral.components.MineralPhoto
+import fr.eraglyn.kayoudex.ui.mineral.components.ResponsiveMineralDetailLayout
 import fr.eraglyn.kayoudex.ui.components.KayouDexTopAppBar
 import fr.eraglyn.kayoudex.ui.components.ErrorDialog
 import fr.eraglyn.kayoudex.ui.components.ConfirmationDialog
+import fr.eraglyn.kayoudex.ui.utils.DeviceType
+import fr.eraglyn.kayoudex.ui.utils.toDeviceType
 
+/**
+ * Point d'entrée composable pour l'écran de détails d'un minéral.
+ *
+ * Cette fonction crée le ViewModel spécifique au minéral et collecte son état
+ * pour le transmettre à [MineralDetailScreen]. Elle convertit également la
+ * taille de fenêtre en type de dispositif pour le layout responsive.
+ *
+ * @param mineralId ID du minéral à afficher
+ * @param repo Repository pour accéder aux données
+ * @param windowSizeClass Classe de taille de fenêtre pour la responsivité
+ * @param onBack Callback pour retourner à l'écran précédent
+ */
 @Composable
 fun MineralDetailRoute(
     mineralId: Long,
     repo: KayouRepository,
+    windowSizeClass: WindowSizeClass,
     onBack: () -> Unit
 ) {
     val vm: MineralDetailViewModel = viewModel(
         factory = MineralDetailViewModel.Factory(repo, mineralId)
     )
     val state by vm.uiState.collectAsState()
+    val deviceType = windowSizeClass.toDeviceType()
 
     MineralDetailScreen(
         state = state,
         mineralId = mineralId,
+        deviceType = deviceType,
         onBack = onBack,
         onAddEntry = vm::addEntry,
         onUpdateEntry = vm::updateEntry,
@@ -69,11 +71,45 @@ fun MineralDetailRoute(
     )
 }
 
+/**
+ * Écran de détails d'un minéral avec gestion des spécimens de collection.
+ *
+ * Affiche les informations détaillées d'un minéral et la liste de ses spécimens
+ * (kayous) collectés, avec un système de focus pour visualiser les détails du
+ * spécimen sélectionné.
+ *
+ * ## Fonctionnalités
+ * - Affichage des propriétés du minéral (nom, famille, système cristallin, etc.)
+ * - Liste des spécimens collectés avec photo, couleur, état, forme, provenance
+ * - Système de focus : clic pour voir les détails d'un spécimen
+ * - CRUD sur les spécimens : ajout, modification, suppression
+ * - Dialog de détail complet en plein écran (clic sur le cadre du spécimen en focus)
+ *
+ * ## Architecture responsive
+ * - **Compact** (portrait) : Layout vertical avec cadre cliquable en haut, liste en bas
+ * - **Medium** (paysage) : Layout horizontal master-detail (liste 40% + détails 60%)
+ * - **Expanded** (tablette) : Layout horizontal master-detail (liste 40% + détails 60%)
+ *
+ * Dans les layouts horizontaux, les détails sont organisés en deux colonnes :
+ * - Colonne gauche : Caractéristiques du minéral et du spécimen
+ * - Colonne droite : Photo du spécimen
+ *
+ * @param state État UI contenant le minéral, les spécimens, le focus, etc.
+ * @param mineralId ID du minéral (utilisé pour les dialogs)
+ * @param deviceType Type de dispositif (COMPACT, MEDIUM, EXPANDED)
+ * @param onBack Callback pour retourner à l'écran précédent
+ * @param onAddEntry Callback pour ajouter un nouveau spécimen
+ * @param onUpdateEntry Callback pour modifier un spécimen existant
+ * @param onDeleteEntry Callback pour supprimer un spécimen
+ * @param onFocusEntry Callback pour changer le spécimen en focus
+ * @param onDismissError Callback pour effacer le message d'erreur
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MineralDetailScreen(
     state: MineralDetailUiState,
     mineralId: Long,
+    deviceType: DeviceType,
     onBack: () -> Unit,
     onAddEntry: (CollectionEntryCreate) -> Unit,
     onUpdateEntry: (CollectionEntry) -> Unit,
@@ -166,136 +202,19 @@ fun MineralDetailScreen(
             return@Scaffold
         }
 
-        Column(
-            modifier = Modifier
-                .padding(inner)
-                .fillMaxSize()
-                .padding(16.dp)
-        ) {
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    if (state.focusedEntry != null) {
-                        showDetailDialog = true
-                    }
-                }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // Colonne gauche : infos minéral
-                    Column(modifier = Modifier.weight(1f)) {
-                        // Titre et famille
-                        Text(mineral.name, style = MaterialTheme.typography.headlineSmall)
-                        Text("Famille : ${mineral.familyName}", style = MaterialTheme.typography.bodyMedium)
-
-                        Spacer(Modifier.height(8.dp))
-
-                        // Caractéristiques
-                        Text("Système cristallin : ${mineral.crystalSystem}", style = MaterialTheme.typography.bodySmall)
-                        Text("Dureté : ${mineral.hardness?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
-                        Text("Indice optique min : ${mineral.opticalIndex1?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
-                        Text("Indice optique max : ${mineral.opticalIndex2?.toString() ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
-                        Text("Biréfringence : ${mineral.birefringence}", style = MaterialTheme.typography.bodySmall)
-                    }
-
-                    // Colonne droite : entrée en focus
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        // Photo
-                        MineralPhoto(
-                            photoUri = state.focusedEntry?.photoUri,
-                            size = 64.dp,
-                            cornerRadius = 8.dp
-                        )
-
-                        // Caractéristiques focus
-                        val f = state.focusedEntry
-                        if (f != null) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(f.color ?: "N/A", style = MaterialTheme.typography.bodySmall)
-                                Text(
-                                    when (f.cutState) {
-                                        CutState.CUT -> f.cutShape ?: "Taillée"
-                                        CutState.RAW -> "Brute"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text(f.provenance ?: "N/A", style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Kayou collectés : ${state.entries.size}",
-                    style = MaterialTheme.typography.titleLarge
-                )
-
-                IconButton(onClick = { showAddDialog = true }) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Ajouter un kayou"
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            if (state.entries.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Aucun kayou à afficher.")
-                }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(
-                        items = state.entries,
-                        key = { it.id }
-                    ) { entry ->
-                        EntryItem(
-                            entry = entry,
-                            isFocused = state.focusedEntryId == entry.id,
-                            onClick = {
-                                if (state.focusedEntryId == entry.id) {
-                                    // Si déjà en focus, ouvrir le dialog de détail
-                                    showDetailDialog = true
-                                } else {
-                                    // Sinon, mettre en focus
-                                    onFocusEntry(entry.id)
-                                }
-                            },
-                            onEdit = {
-                                onFocusEntry(entry.id)
-                                entryToEdit = entry
-                            },
-                            onDelete = {
-                                onFocusEntry(entry.id)
-                                entryToDeleteId = entry.id
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
+        Box(modifier = Modifier.padding(inner)) {
+            ResponsiveMineralDetailLayout(
+                deviceType = deviceType,
+                mineral = mineral,
+                entries = state.entries,
+                focusedEntry = state.focusedEntry,
+                focusedEntryId = state.focusedEntryId ?: -1L,
+                onShowAddDialog = { showAddDialog = true },
+                onShowDetailDialog = { showDetailDialog = true },
+                onFocusEntry = onFocusEntry,
+                onEdit = { entry -> entryToEdit = entry },
+                onDelete = { id -> entryToDeleteId = id }
+            )
         }
     }
 }

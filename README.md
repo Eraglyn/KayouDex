@@ -179,4 +179,11 @@ Développé par Eraglyn
 ## Version
 
 Version actuelle : 1.0  
-Dernière mise à jour : 13 février 2026
+Dernière mise à jour : 16 février 2026
+
+## Captures d'écran
+
+L'application s'adapte automatiquement à tous les formats :
+- Interface portrait : liste verticale optimisée
+- Interface paysage : grille 2 colonnes + layout master-detail
+- Interface tablette : grille 3 colonnes + layout master-detail étendu

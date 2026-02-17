@@ -224,7 +224,12 @@ class HomeViewModel(
      * Pipeline final : données repo + état local → HomeUiState.
      */
     val uiState: StateFlow<HomeUiState> = combine(repoDataFlow, localUiStateFlow) { repoData, localUi ->
-        val sortedMinerals = repoData.minerals.sortedWith(compareBy({ it.familyName }, { it.name }))
+        // Tri personnalisé pour mettre "Autres gemmes" en dernier
+        val sortedMinerals = repoData.minerals.sortedWith(
+            compareBy<Mineral> { if (it.familyName == "Autres gemmes") 1 else 0 }
+                .thenBy { it.familyName }
+                .thenBy { it.name }
+        )
 
         val familyCollectedStats = sortedMinerals
             .groupBy { it.familyName }
@@ -238,7 +243,10 @@ class HomeViewModel(
         val groupedMinerals = groupMinerals(sortedMinerals, localUi.groupingMode, repoData.entryCounts)
 
         HomeUiState(
-            families = repoData.families.map { it.name }.sorted(),
+            families = repoData.families.map { it.name }.sortedWith(
+                compareBy<String> { if (it == "Autres gemmes") 1 else 0 }
+                    .thenBy { it }
+            ),
             minerals = sortedMinerals,
             groupedMinerals = groupedMinerals,
             groupingMode = localUi.groupingMode,
@@ -267,6 +275,10 @@ class HomeViewModel(
         return when (mode) {
             GroupingMode.BY_FAMILY -> {
                 minerals.groupBy { it.familyName }
+                    .toSortedMap(
+                        compareBy<String> { if (it == "Autres gemmes") 1 else 0 }
+                            .thenBy { it }
+                    )
             }
             GroupingMode.BY_HARDNESS -> {
                 // Associer chaque catégorie à un ordre de tri
@@ -336,13 +348,16 @@ class HomeViewModel(
             GroupingMode.BY_CRYSTAL_SYSTEM -> {
                 minerals
                     .groupBy { mineral ->
-                        mineral.crystalSystem.ifBlank { "Système inconnu" }
+                        mineral.crystalSystem.ifBlank { "Autres systèmes cristallins" }
                     }
                     .mapValues { (_, groupMinerals) ->
                         // Trier par ordre alphabétique de nom
                         groupMinerals.sortedBy { it.name }
                     }
-                    .toSortedMap(compareBy { it })
+                    .toSortedMap(
+                        compareBy<String> { if (it == "Autres systèmes cristallins") 1 else 0 }
+                            .thenBy { it }
+                    )
             }
             GroupingMode.BY_COLLECTION_STATUS -> {
                 minerals

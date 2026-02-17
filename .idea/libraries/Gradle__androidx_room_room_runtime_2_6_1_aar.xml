@@ -1,9 +1,9 @@
 <component name="libraryTable">
   <library name="Gradle: androidx.room:room-runtime:2.6.1@aar" external-system-id="GRADLE">
     <CLASSES>
-      <root url="file://$USER_HOME$/.gradle/caches/8.9/transforms/1b1d60079a4d2e843a3c3d159b563d71/transformed/room-runtime-2.6.1/res" />
-      <root url="jar://$USER_HOME$/.gradle/caches/8.9/transforms/1b1d60079a4d2e843a3c3d159b563d71/transformed/room-runtime-2.6.1/jars/classes.jar!/" />
-      <root url="file://$USER_HOME$/.gradle/caches/8.9/transforms/1b1d60079a4d2e843a3c3d159b563d71/transformed/room-runtime-2.6.1/AndroidManifest.xml" />
+      <root url="jar://$USER_HOME$/.gradle/caches/8.9/transforms/fb31fa6357b7bf251f69cdbe929e204f/transformed/room-runtime-2.6.1/jars/classes.jar!/" />
+      <root url="file://$USER_HOME$/.gradle/caches/8.9/transforms/fb31fa6357b7bf251f69cdbe929e204f/transformed/room-runtime-2.6.1/AndroidManifest.xml" />
+      <root url="file://$USER_HOME$/.gradle/caches/8.9/transforms/fb31fa6357b7bf251f69cdbe929e204f/transformed/room-runtime-2.6.1/res" />
     </CLASSES>
     <JAVADOC />
     <SOURCES>

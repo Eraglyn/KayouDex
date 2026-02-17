@@ -1,5 +1,6 @@
 package fr.eraglyn.kayoudex.ui
 
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
@@ -26,7 +27,7 @@ private fun NavController.safePopBackStack() {
 }
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(windowSizeClass: WindowSizeClass) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val repo = ServiceLocator.provideRepository(context)
@@ -38,6 +39,7 @@ fun AppNavigation() {
         composable("home") {
             HomeRoute(
                 repo = repo,
+                windowSizeClass = windowSizeClass,
                 onOpenSettings = { navController.navigate("settings") },
                 onOpenMineralDetail = { id -> navController.navigate("mineral/$id") }
             )
@@ -55,6 +57,7 @@ fun AppNavigation() {
             MineralDetailRoute(
                 mineralId = mineralId,
                 repo = repo,
+                windowSizeClass = windowSizeClass,
                 onBack = { navController.safePopBackStack() }
             )
         }

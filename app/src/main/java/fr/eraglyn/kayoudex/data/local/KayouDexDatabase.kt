@@ -129,7 +129,7 @@ private suspend fun prepopulateFromJson(context: Context, @RawRes rawResId: Int)
                 MineralEntity(
                     name = mineralName,
                     familyId = family.id,
-                    crystalSystem = dto.systemeCristallin?.trim().takeUnless { it.isNullOrBlank() } ?: "Inconnu",
+                    crystalSystem = dto.systemeCristallin?.trim().takeUnless { it.isNullOrBlank() } ?: "Autres systèmes cristallins",
                     hardness = dto.durete,
                     opticalIndex1 = dto.indiceOptiqueMin,
                     opticalIndex2 = dto.indiceOptiqueMax,

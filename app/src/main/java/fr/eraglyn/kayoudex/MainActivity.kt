@@ -3,6 +3,8 @@ package fr.eraglyn.kayoudex
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.lifecycle.lifecycleScope
 import fr.eraglyn.kayoudex.data.local.KayouDexDatabase
 import fr.eraglyn.kayoudex.ui.AppNavigation
@@ -24,13 +26,15 @@ import kotlinx.coroutines.launch
  * ## Pipeline
  * 1. `onCreate()` : Démarre l'activité
  * 2. Pré-charge la base de données en arrière-plan (Dispatchers.IO) pour éviter le lag
- * 3. `setContent()` : Initialise l'UI Compose
+ * 3. Calcule la WindowSizeClass pour l'adaptation responsive
+ * 4. `setContent()` : Initialise l'UI Compose
  *    - [KayouDexTheme] : Applique le thème de l'application
- *      - [AppNavigation] : Configure la navigation entre les écrans
+ *      - [AppNavigation] : Configure la navigation entre les écrans (reçoit WindowSizeClass)
  *
  * ## Optimisation
  * - Pré-ouverture de la DB avec une requête dummy pour forcer l'initialisation
  *   et éviter le délai lors du premier accès réel aux données
+ * - Adaptation automatique de l'UI selon la taille de l'écran (responsive)
  *
  * @see KayouDexDatabase
  * @see AppNavigation
@@ -38,6 +42,7 @@ import kotlinx.coroutines.launch
  */
 class MainActivity : ComponentActivity() {
 
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -60,8 +65,9 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            val windowSizeClass = calculateWindowSizeClass(this)
             KayouDexTheme {
-                AppNavigation()
+                AppNavigation(windowSizeClass = windowSizeClass)
             }
         }
     }

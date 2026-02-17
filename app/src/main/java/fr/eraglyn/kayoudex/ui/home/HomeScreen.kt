@@ -1,6 +1,5 @@
 package fr.eraglyn.kayoudex.ui.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,22 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,33 +37,45 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.material3.LocalContentColor
 import fr.eraglyn.kayoudex.domain.KayouRepository
-import fr.eraglyn.kayoudex.domain.Mineral
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralDialog
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralForm
 import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
-import fr.eraglyn.kayoudex.ui.components.MineralPhotoDisplay
+import fr.eraglyn.kayoudex.ui.home.components.ResponsiveMineralList
 import fr.eraglyn.kayoudex.ui.components.KayouDexTopAppBar
 import fr.eraglyn.kayoudex.ui.components.ErrorDialog
-import fr.eraglyn.kayoudex.ui.utils.getGroupCardColor
-import fr.eraglyn.kayoudex.ui.utils.getMineralCardColor
+import fr.eraglyn.kayoudex.ui.utils.DeviceType
 import fr.eraglyn.kayoudex.ui.utils.normalizeString
+import fr.eraglyn.kayoudex.ui.utils.toDeviceType
 
+/**
+ * Point d'entrée composable pour l'écran d'accueil.
+ *
+ * Cette fonction crée le ViewModel et collecte son état pour le transmettre à [HomeScreen].
+ * Elle sert de pont entre la navigation et l'écran UI.
+ *
+ * @param repo Repository pour accéder aux données
+ * @param windowSizeClass Classe de taille de fenêtre pour la responsivité
+ * @param onOpenSettings Callback pour naviguer vers les paramètres
+ * @param onOpenMineralDetail Callback pour naviguer vers les détails d'un minéral
+ */
 @Composable
 fun HomeRoute(
     repo: KayouRepository,
+    windowSizeClass: WindowSizeClass,
     onOpenSettings: () -> Unit,
     onOpenMineralDetail: (Long) -> Unit
 ) {
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repo))
     val state by vm.uiState.collectAsState()
+    val deviceType = windowSizeClass.toDeviceType()
 
     HomeScreen(
         state = state,
+        deviceType = deviceType,
         onOpenSettings = onOpenSettings,
         onOpenMineralDetail = onOpenMineralDetail,
         onToggleDeleteMode = vm::toggleDeleteMode,
@@ -81,10 +87,41 @@ fun HomeRoute(
     )
 }
 
+/**
+ * Écran d'accueil de l'application KayouDex.
+ *
+ * Affiche la collection de minéraux sous forme de liste ou grille selon la taille de l'écran,
+ * avec des fonctionnalités de recherche, filtrage, tri, et gestion de la collection.
+ *
+ * ## Fonctionnalités
+ * - Affichage responsive (liste/grille selon l'appareil)
+ * - Regroupement par famille, dureté, indice optique, biréfringence, système cristallin, statut
+ * - Recherche en temps réel par nom, famille, système cristallin, biréfringence
+ * - Mode suppression avec sélection multiple
+ * - Ajout de nouveaux minéraux
+ * - Navigation vers les détails des minéraux
+ *
+ * ## Architecture responsive
+ * - **Compact** (portrait) : Liste simple (1 colonne)
+ * - **Medium** (paysage) : Grille (2 colonnes)
+ * - **Expanded** (tablette) : Grille (3 colonnes)
+ *
+ * @param state État UI contenant les minéraux, familles, stats, etc.
+ * @param deviceType Type de dispositif (COMPACT, MEDIUM, EXPANDED)
+ * @param onOpenSettings Callback pour ouvrir les paramètres
+ * @param onOpenMineralDetail Callback pour ouvrir les détails d'un minéral
+ * @param onToggleDeleteMode Callback pour activer/désactiver le mode suppression
+ * @param onToggleSelection Callback pour sélectionner/désélectionner un minéral
+ * @param onDeleteSelected Callback pour supprimer les minéraux sélectionnés
+ * @param onDismissError Callback pour effacer le message d'erreur
+ * @param onAddMineral Callback pour ajouter un nouveau minéral
+ * @param onSetGroupingMode Callback pour changer le mode de regroupement
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: HomeUiState,
+    deviceType: DeviceType,
     onOpenSettings: () -> Unit,
     onOpenMineralDetail: (Long) -> Unit,
     onToggleDeleteMode: () -> Unit,
@@ -353,155 +390,22 @@ fun HomeScreen(
                     Text("Aucun minéral")
                 }
             } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    filteredGroupedMinerals.forEach { (groupName, groupMinerals) ->
-                        item(key = "header_$groupName") {
-                            val expanded = expandedFamilies[groupName] ?: false
-
-                            // Calculer les stats pour ce groupe
-                            val collectedInGroup = groupMinerals.count {
-                                (state.entryCountByMineralId[it.id] ?: 0) > 0
-                            }
-                            val totalInGroup = groupMinerals.size
-
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = getGroupCardColor(collectedInGroup, totalInGroup)
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            expandedFamilies[groupName] = !expanded
-                                        }
-                                        .padding(vertical = 10.dp, horizontal = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = groupName,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        modifier = Modifier.weight(1f)
-                                    )
-
-                                    Text(
-                                        text = "$collectedInGroup/$totalInGroup",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(end = 8.dp)
-                                    )
-
-                                    Icon(
-                                        imageVector = if (expanded) {
-                                            Icons.Default.KeyboardArrowDown
-                                        } else {
-                                            Icons.AutoMirrored.Filled.KeyboardArrowRight
-                                        },
-                                        contentDescription = null
-                                    )
-                                }
-                            }
-                        }
-
+                ResponsiveMineralList(
+                    deviceType = deviceType,
+                    groupedMinerals = filteredGroupedMinerals,
+                    expandedGroups = expandedFamilies,
+                    selectedForDeletion = state.selectedForDeletion,
+                    firstPhotoByMineralId = state.firstPhotoByMineralId,
+                    entryCountByMineralId = state.entryCountByMineralId,
+                    isDeleteMode = state.isDeleteMode,
+                    onToggleGroup = { groupName ->
                         val expanded = expandedFamilies[groupName] ?: false
-                        if (expanded) {
-                            items(
-                                items = groupMinerals,
-                                key = { it.id }
-                            ) { mineral ->
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 16.dp)
-                                ) {
-                                    MineralRow(
-                                        mineral = mineral,
-                                        isDeleteMode = state.isDeleteMode,
-                                        selected = state.selectedForDeletion.contains(mineral.id),
-                                        photoUri = state.firstPhotoByMineralId[mineral.id],
-                                        entryCount = state.entryCountByMineralId[mineral.id] ?: 0,
-                                        onClick = {
-                                            if (state.isDeleteMode) onToggleSelection(mineral.id)
-                                            else onOpenMineralDetail(mineral.id)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MineralRow(
-    mineral: Mineral,
-    isDeleteMode: Boolean,
-    selected: Boolean,
-    photoUri: String?,
-    entryCount: Int,
-    onClick: () -> Unit
-) {
-    val isCollected = entryCount > 0
-
-    val containerColor = when {
-        isDeleteMode && selected -> MaterialTheme.colorScheme.errorContainer
-        else -> getMineralCardColor(isCollected)
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(mineral.name, style = MaterialTheme.typography.titleMedium)
-                Text(mineral.familyName, style = MaterialTheme.typography.bodyMedium)
-                Text(mineral.crystalSystem, style = MaterialTheme.typography.bodySmall)
-                Text("Dureté: ${mineral.hardness ?: "N/A"}", style = MaterialTheme.typography.bodySmall)
-
-                // Afficher RI selon les valeurs disponibles
-                val riText = when {
-                    mineral.opticalIndex1 == null -> "RI: N/A"
-                    mineral.opticalIndex2 == null || mineral.opticalIndex1 == mineral.opticalIndex2 ->
-                        "RI: ${mineral.opticalIndex1}"
-                    else -> "RI: ${mineral.opticalIndex1} à ${mineral.opticalIndex2}"
-                }
-                Text(riText, style = MaterialTheme.typography.bodySmall)
-
-                Text("Biréfringence: ${mineral.birefringence}", style = MaterialTheme.typography.bodySmall)
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                MineralPhotoDisplay(
-                    photoUri = photoUri,
-                    size = 64.dp,
-                    cornerRadius = 8.dp
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = "$entryCount " + if (entryCount <= 1) "collecté" else "collectés",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontWeight = FontWeight.Bold
-                    )
+                        expandedFamilies[groupName] = !expanded
+                    },
+                    onMineralClick = { mineral -> onOpenMineralDetail(mineral.id) },
+                    onToggleSelection = onToggleSelection
                 )
             }
         }
     }
 }
-

@@ -62,25 +62,35 @@ fr.eraglyn.kayoudex/
 │   │   ├── HomeViewModel.kt        # ViewModel d'accueil
 │   │   └── components/
 │   │       ├── AddMineralDialog.kt
-│   │       └── ConfirmDeleteDialog.kt
-│   ├── mineral/
-│   │   ├── MineralDetailScreen.kt  # Écran de détail
+│   │       ├── ConfirmDeleteDialog.kt
+│   │       └── ResponsiveMineralList.kt  # Liste/Grille adaptative
+│   ├── mineral/                    # Module détails minéral
+│   │   ├── MineralDetailScreen.kt  # Écran détail (responsive)
 │   │   ├── MineralDetailViewModel.kt
 │   │   └── components/
-│   │       ├── EntryItem.kt
-│   │       ├── EntryDialogs.kt
-│   │       └── MineralDetailComponents.kt
-│   ├── settings/
-│   │   └── SettingsScreen.kt
-│   └── theme/
-│       ├── Theme.kt
-│       ├── Color.kt
-│       ├── Type.kt
-│       └── Shape.kt
+│   │       ├── EntryItem.kt        # Card spécimen
+│   │       ├── EntryDialogs.kt     # Add/Edit dialogs
+│   │       ├── EntryFormFields.kt  # Champs formulaire
+│   │       ├── EntryPhotoSection.kt # Sélection photo
+│   │       ├── MineralDetailComponents.kt # Dialog agrandi, sections
+│   │       └── ResponsiveMineralDetail.kt # Layout adaptatif
+│   ├── settings/                   # Module paramètres
+│   │   ├── SettingsScreen.kt       # Écran paramètres
+│   │   └── SettingsViewModel.kt    # ViewModel préférences + stats
+│   ├── theme/                      # Thème et styles
+│   │   ├── Theme.kt                # Thème Material3 adaptatif
+│   │   ├── Color.kt                # Palette améthyste/bronze
+│   │   ├── Type.kt                 # Typographie
+│   │   ├── Shape.kt                # Formes cristal/géode
+│   │   ├── Dimensions.kt           # Dimensions standardisées
+│   │   └── ThemeUtils.kt           # Utilitaires thème
+│   └── utils/                      # Utilitaires UI
+│       ├── CardColorUtils.kt       # Couleurs selon état collection
+│       ├── StringUtils.kt          # Normalisation texte + accents
+│       └── WindowSize.kt           # Détection responsive + orientation
 │
-└── utils/                          # UTILITAIRES
-    ├── PhotoManager.kt             # Gestion fichiers photos
-    └── StringUtils.kt              # Extensions String
+└── utils/                          # UTILITAIRES GLOBAUX
+    └── PhotoManager.kt             # Gestion fichiers photos
 ```
 
 ---
@@ -459,6 +469,122 @@ UI réagit automatiquement
 
 ---
 
+## Stratégie de tests
+
+### Vue d'ensemble
+
+L'application suit une stratégie de tests pyramidale :
+- **70% Tests unitaires** (JVM, rapides) : Logique métier, transformations, utilitaires
+- **20% Tests d'intégration** (Android, moyens) : DAOs, Repository, DataStore
+- **10% Tests UI** (Android, lents) : Parcours utilisateur critiques
+
+### Tests prioritaires implémentés
+
+#### 1. Tests unitaires (JVM)
+
+**HomeViewModel** - Tests critiques de la logique de tri et filtrage
+- Groupement par famille (défaut)
+- Groupement par dureté (tri croissant)
+- Groupement par statut de collection
+- Mode suppression et sélection multiple
+- Calcul des statistiques
+
+**MineralDetailViewModel** - Tests du système de focus
+- Gestion automatique du focus (premier par défaut)
+- Maintien du focus après mise à jour
+- Changement de focus utilisateur
+- Suppression du spécimen en focus
+
+**Mappers** - Tests des conversions Entity ↔ Domain
+- Conversion Family, Mineral, Entry (toutes directions)
+- Gestion des valeurs nullables
+- Préservation des données
+
+**StringUtils** - Tests des utilitaires texte
+- Capitalisation (première lettre)
+- Normalisation des accents pour recherche
+- Cases limites (chaînes vides, spéciaux)
+
+**CardColorUtils** - Tests des couleurs selon état
+- Couleur minéral collecté vs non collecté
+- Couleur famille complète vs partielle vs vide
+- Adaptation thème clair/sombre
+
+#### 2. Tests d'intégration (Android)
+
+**MineralDao** - Tests Room avec base en mémoire
+- CRUD complet (Create, Read, Update, Delete)
+- Requêtes complexes (JOIN, GROUP BY)
+- Contraintes d'unicité
+- Cascade de suppression
+- Observabilité des Flow
+
+**EntryDao** - Tests des spécimens
+- Ajout/modification/suppression
+- Comptage par minéral
+- Ordre par date de création
+- Batch loading des photos
+
+**KayouRepositoryImpl** - Tests du Repository complet
+- Règles métier (validation, normalisation)
+- Création automatique de familles
+- Suppression cascade des photos
+- Combinaison de Flow
+
+#### 3. Tests UI (Compose)
+
+**HomeScreen** - Tests des interactions principales
+- Affichage de la liste des minéraux
+- Recherche en temps réel
+- Changement de mode de tri
+- Mode suppression et sélection
+- Navigation vers détail
+
+**MineralDetailScreen** - Tests du système de focus
+- Affichage des spécimens
+- Changement de focus
+- Ajout d'un spécimen
+- Modification d'un spécimen
+
+**SettingsScreen** - Tests des paramètres
+- Changement de thème
+- Changement de qualité photo
+- Affichage des statistiques
+
+### Tests à exécuter
+
+```bash
+# Tests unitaires uniquement (rapides, ~10s)
+./gradlew test
+
+# Tests instrumentés uniquement (moyens, ~30s)
+./gradlew connectedAndroidTest
+
+# Tous les tests
+./gradlew test connectedAndroidTest
+
+# Test d'un module spécifique
+./gradlew :app:testDebugUnitTest
+./gradlew :app:connectedDebugAndroidTest
+```
+
+### Couverture ciblée
+
+**Objectif minimum :**
+- ViewModels : 80% (logique critique)
+- Repository : 70% (règles métier)
+- DAOs : 60% (requêtes principales)
+- Utilitaires : 90% (fonctions pures)
+- UI : 40% (parcours critiques)
+
+**Parties non testées (acceptables) :**
+- Composables stateless simples (affichage pur)
+- Entities Room (définitions)
+- Theme et Colors (constants)
+- ServiceLocator (DI simple)
+
+---
+
 ## Tests (à implémenter)
 
 ### Tests unitaires recommandés
@@ -487,70 +613,57 @@ UI réagit automatiquement
 ## Dépendances
 
 ### Build
-
 - Kotlin 2.0.21
 - Gradle 8.6
-- AGP 8.6.0
+- AGP (Android Gradle Plugin) 8.6.0
+- KSP (Kotlin Symbol Processing) 2.0.21-1.0.27
 
-### Jetpack
-
+### Jetpack Core
 - Compose BOM 2024.12.01
-- Room 2.6.1
+- Material3 (incluant WindowSizeClass)
+- Room 2.6.1 (Runtime, KTX, Compiler)
 - Navigation Compose 2.8.5
 - Lifecycle ViewModel Compose 2.8.7
+- Lifecycle Runtime Compose 2.8.7
+- DataStore Preferences 1.1.1
 
-### Autres
+### Autres bibliothèques
+- Coil Compose 2.7.0 (chargement images)
+- Coroutines Android 1.9.0
+- Gson 2.11.0 (parsing JSON)
 
-- Coil 2.7.0 (images)
-- Coroutines 1.9.0
-
----
-
-## Conventions de code
-
-### Nomenclature
-
-- **Entities** : `FamilyEntity`, `MineralEntity`
-- **Domain Models** : `Family`, `Mineral`
-- **ViewModels** : `HomeViewModel`, `MineralDetailViewModel`
-- **Screens** : `HomeScreen`, `MineralDetailScreen`
-- **Composables** : PascalCase
-
-### Organisation
-
-- Un fichier par responsabilité principale
-- Composables réutilisables dans `/components`
-- Extensions dans `/utils`
-
-### Commentaires
-
-- Chaque fichier a un bloc explicatif
-- Sections délimitées
-- Cas complexes documentés
+### Tests
+- JUnit 4.13.2
+- MockK 1.13.13 (mocking Kotlin)
+- Turbine 1.1.0 (tests Flow)
+- Coroutines Test 1.9.0
+- AndroidX JUnit 1.2.1
+- Espresso Core 3.6.1
+- Room Testing 2.6.1
 
 ---
 
 ## Évolutions architecturales futures
 
 ### Court terme
-
-- Tests automatisés
-- Amélioration gestion d'erreurs
+- Compléter la suite de tests automatisés
+- Améliorer la gestion d'erreurs (types d'erreurs spécifiques)
+- Ajouter des logs structurés
 
 ### Moyen terme
-
-- Migration vers Hilt (DI)
-- Use Cases (Domain layer)
-- Paging 3 (grandes listes)
+- Migration vers Hilt pour injection de dépendances
+- Ajout de Use Cases dans la couche Domain (intermédiaires entre ViewModel et Repository)
+- Paging 3 pour optimiser les grandes listes
+- WorkManager pour tâches en arrière-plan (backup, nettoyage)
 
 ### Long terme
-
-- Multi-module
-- Synchronisation cloud
-- Clean Architecture stricte
+- Architecture multi-module (feature modules)
+- Synchronisation cloud (Firebase/Supabase)
+- Clean Architecture encore plus stricte (séparation totale des couches)
+- Cache local avec stratégie offline-first
 
 ---
 
 **Version :** 1.0  
-**Dernière mise à jour :** 13 février 2026  
+**Dernière mise à jour :** 16 février 2026  
 **Auteur :** Eraglyn
