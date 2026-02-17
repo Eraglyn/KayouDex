@@ -33,11 +33,21 @@ L'application s'inspire du concept du Pokédex : un catalogue complet de minéra
 
 #### Écran d'accueil
 - Statistiques globales (minéraux collectés / total, nombre de familles)
-- Liste organisée par familles (accordéon dépliable)
+- Recherche en temps réel (par nom, famille, système cristallin, biréfringence)
+- Recherche insensible aux accents et à la casse
+- Tri personnalisé :
+  - Par famille (défaut)
+  - Par dureté
+  - Par indice optique
+  - Par biréfringence
+  - Par système cristallin
+  - Par statut de collection
+- Liste organisée en accordéon dépliable
 - Indicateurs visuels de collection (couleurs différentes selon l'état)
 - Compteur de spécimens par minéral
 - Photo du premier spécimen pour chaque minéral collecté
 - Mode suppression pour gérer les minéraux
+- Interface responsive (liste/grille selon l'appareil)
 
 #### Écran de détail
 - Informations complètes sur le minéral
@@ -46,27 +56,42 @@ L'application s'inspire du concept du Pokédex : un catalogue complet de minéra
 - Photo et caractéristiques du spécimen en focus
 - Vue agrandie cliquable (dialog avec photo en grand format)
 - Ajout, modification et suppression de spécimens
+- Interface responsive master-detail en mode paysage/tablette
+
+#### Écran des paramètres
+- Configuration de la qualité de compression des photos
+- Visualisation de l'espace disque utilisé
+- Statistiques détaillées de la collection
+- Réinitialisation de la base avec données par défaut
+- Suppression complète de la base de données
+- Relance du tutoriel interactif à tout moment
+- Informations sur la version et les crédits
 
 ### Fonctionnalités techniques
 - Persistance locale avec Room (SQLite)
-- Stockage sécurisé des photos en interne
-- Mise à jour réactive de l'interface (Flow)
+- Stockage securise des photos en interne
+- Mise a jour reactive de l'interface (Flow)
 - Validation des saisies
 - Normalisation automatique des champs texte
-- Thème adapté au contexte (mode clair/sombre)
+- Theme adapte au contexte (mode clair/sombre)
+- Tutoriel interactif au premier lancement
+- Configuration initiale des preferences photo
+- Preferences utilisateur avec DataStore
+- Interface responsive (Compact/Medium/Expanded)
+- Adaptation automatique portrait/paysage
 
 ## Fonctionnalités à venir
 
 ### Court terme
-- Recherche et filtres (par nom, famille, caractéristiques)
-- Tri personnalisé des listes
-- Statistiques détaillées
+- Export de la collection (JSON/CSV)
+- Import de données
+- Partage de spécimens
 
 ### Long terme
 - Synchronisation cloud
-- Export de la collection (JSON/CSV)
 - Support multi-langues
-- Version tablette optimisée
+- Thèmes personnalisables
+- Widget pour l'écran d'accueil
 
 ## Technologies utilisées
 
@@ -94,7 +119,17 @@ L'application s'inspire du concept du Pokédex : un catalogue complet de minéra
 
 ## Utilisation
 
-### Ajouter un minéral
+### Premiere utilisation
+Au premier lancement de l'application, un tutoriel interactif guide l'utilisateur a travers les fonctionnalites principales :
+1. Presentation de l'application
+2. Gestion de la collection (ajout/suppression de specimens)
+3. Organisation et recherche de mineraux
+4. Parametres de l'application
+5. Configuration de la qualite de compression des photos
+
+Cette configuration peut etre modifiee a tout moment dans les Parametres.
+
+### Ajouter un mineral
 1. Sur l'écran d'accueil, appuyer sur le bouton "+"
 2. Remplir les informations (nom, famille, système cristallin, etc.)
 3. La famille peut être choisie parmi les existantes ou créée à la volée

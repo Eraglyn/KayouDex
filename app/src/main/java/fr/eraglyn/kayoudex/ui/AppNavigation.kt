@@ -2,6 +2,11 @@ package fr.eraglyn.kayoudex.ui
 
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavType
@@ -13,6 +18,8 @@ import fr.eraglyn.kayoudex.ServiceLocator
 import fr.eraglyn.kayoudex.ui.home.HomeRoute
 import fr.eraglyn.kayoudex.ui.mineral.MineralDetailRoute
 import fr.eraglyn.kayoudex.ui.settings.SettingsScreen
+import fr.eraglyn.kayoudex.ui.tutorial.TutorialDialog
+import kotlinx.coroutines.launch
 
 /**
  * Navigation sécurisée pour éviter les doubles clics.
@@ -31,6 +38,11 @@ fun AppNavigation(windowSizeClass: WindowSizeClass) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val repo = ServiceLocator.provideRepository(context)
+    val settingsDataStore = ServiceLocator.provideSettingsDataStore(context)
+    val coroutineScope = rememberCoroutineScope()
+
+    // État pour afficher le tutoriel manuellement depuis les paramètres
+    var showTutorialManually by remember { mutableStateOf(false) }
 
     NavHost(
         navController = navController,
@@ -39,6 +51,7 @@ fun AppNavigation(windowSizeClass: WindowSizeClass) {
         composable("home") {
             HomeRoute(
                 repo = repo,
+                settingsDataStore = settingsDataStore,
                 windowSizeClass = windowSizeClass,
                 onOpenSettings = { navController.navigate("settings") },
                 onOpenMineralDetail = { id -> navController.navigate("mineral/$id") }
@@ -46,7 +59,10 @@ fun AppNavigation(windowSizeClass: WindowSizeClass) {
         }
 
         composable("settings") {
-            SettingsScreen(onBack = { navController.safePopBackStack() })
+            SettingsScreen(
+                onBack = { navController.safePopBackStack() },
+                onShowTutorial = { showTutorialManually = true }
+            )
         }
 
         composable(
@@ -61,5 +77,19 @@ fun AppNavigation(windowSizeClass: WindowSizeClass) {
                 onBack = { navController.safePopBackStack() }
             )
         }
+    }
+
+    // Afficher le tutoriel si demandé manuellement
+    if (showTutorialManually) {
+        TutorialDialog(
+            windowSizeClass = windowSizeClass,
+            onDismiss = { showTutorialManually = false },
+            onPhotoQualitySelected = { quality ->
+                // Sauvegarder la qualité photo si l'utilisateur la change
+                coroutineScope.launch {
+                    settingsDataStore.setPhotoQuality(quality)
+                }
+            }
+        )
     }
 }

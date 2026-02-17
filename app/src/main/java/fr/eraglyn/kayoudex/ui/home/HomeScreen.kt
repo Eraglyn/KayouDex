@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.material3.LocalContentColor
+import fr.eraglyn.kayoudex.data.preferences.SettingsDataStore
 import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralDialog
 import fr.eraglyn.kayoudex.ui.home.components.AddMineralForm
@@ -47,6 +48,7 @@ import fr.eraglyn.kayoudex.ui.home.components.ConfirmDeleteDialog
 import fr.eraglyn.kayoudex.ui.home.components.ResponsiveMineralList
 import fr.eraglyn.kayoudex.ui.components.KayouDexTopAppBar
 import fr.eraglyn.kayoudex.ui.components.ErrorDialog
+import fr.eraglyn.kayoudex.ui.tutorial.TutorialDialog
 import fr.eraglyn.kayoudex.ui.utils.DeviceType
 import fr.eraglyn.kayoudex.ui.utils.normalizeString
 import fr.eraglyn.kayoudex.ui.utils.toDeviceType
@@ -58,6 +60,7 @@ import fr.eraglyn.kayoudex.ui.utils.toDeviceType
  * Elle sert de pont entre la navigation et l'écran UI.
  *
  * @param repo Repository pour accéder aux données
+ * @param settingsDataStore DataStore pour les préférences utilisateur
  * @param windowSizeClass Classe de taille de fenêtre pour la responsivité
  * @param onOpenSettings Callback pour naviguer vers les paramètres
  * @param onOpenMineralDetail Callback pour naviguer vers les détails d'un minéral
@@ -65,13 +68,26 @@ import fr.eraglyn.kayoudex.ui.utils.toDeviceType
 @Composable
 fun HomeRoute(
     repo: KayouRepository,
+    settingsDataStore: SettingsDataStore,
     windowSizeClass: WindowSizeClass,
     onOpenSettings: () -> Unit,
     onOpenMineralDetail: (Long) -> Unit
 ) {
-    val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repo))
+    val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(repo, settingsDataStore))
     val state by vm.uiState.collectAsState()
+    val isFirstLaunch by vm.isFirstLaunch.collectAsState()
     val deviceType = windowSizeClass.toDeviceType()
+
+    // Afficher le tutoriel si c'est la première utilisation
+    if (isFirstLaunch) {
+        TutorialDialog(
+            windowSizeClass = windowSizeClass,
+            onDismiss = { },
+            onPhotoQualitySelected = { quality ->
+                vm.completeTutorial(quality)
+            }
+        )
+    }
 
     HomeScreen(
         state = state,

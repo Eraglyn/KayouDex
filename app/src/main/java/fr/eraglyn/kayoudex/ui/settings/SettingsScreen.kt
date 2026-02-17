@@ -65,12 +65,16 @@ import fr.eraglyn.kayoudex.ui.components.KayouDexTopAppBar
  * User Action → SettingsScreen → SettingsViewModel → Repository/DataStore
  *
  * @param onBack Callback pour retourner à l'écran précédent
+ * @param onShowTutorial Callback pour afficher le tutoriel
  *
  * @see SettingsViewModel
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onShowTutorial: () -> Unit = {}
+) {
     val context = LocalContext.current
     val viewModel: SettingsViewModel = viewModel(
         factory = SettingsViewModelFactory(
@@ -162,7 +166,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text("Reinitialiser avec donnees par defaut")
+                    Text("Reinitialiser les données")
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -183,6 +187,24 @@ fun SettingsScreen(onBack: () -> Unit) {
                         Spacer(modifier = Modifier.width(8.dp))
                     }
                     Text("Vider la base de donnees")
+                }
+            }
+
+            // Section Tutoriel
+            SettingsSection(title = "Tutoriel") {
+                Text(
+                    text = "Revoir le tutoriel de l'application",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = onShowTutorial,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Relancer le tutoriel")
                 }
             }
 

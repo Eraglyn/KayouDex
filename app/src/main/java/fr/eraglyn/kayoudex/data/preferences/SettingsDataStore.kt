@@ -33,6 +33,7 @@ class SettingsDataStore(private val context: Context) {
         private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
         private val PHOTO_QUALITY_KEY = intPreferencesKey("photo_quality")
+        private val FIRST_LAUNCH_KEY = androidx.datastore.preferences.core.booleanPreferencesKey("first_launch")
 
         // Valeurs de qualité de compression (0-100)
         const val QUALITY_LOW = 60
@@ -52,6 +53,16 @@ class SettingsDataStore(private val context: Context) {
         }
 
     /**
+     * Observe si c'est la première utilisation de l'application.
+     *
+     * @return Flow émettant true si c'est la première fois, false sinon
+     */
+    val isFirstLaunch: Flow<Boolean> = context.dataStore.data
+        .map { preferences ->
+            preferences[FIRST_LAUNCH_KEY] ?: true
+        }
+
+    /**
      * Met à jour la qualité de compression des photos.
      *
      * @param quality Qualité de compression (0-100)
@@ -59,6 +70,15 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setPhotoQuality(quality: Int) {
         context.dataStore.edit { preferences ->
             preferences[PHOTO_QUALITY_KEY] = quality.coerceIn(0, 100)
+        }
+    }
+
+    /**
+     * Marque que le tutoriel a été complété.
+     */
+    suspend fun completeTutorial() {
+        context.dataStore.edit { preferences ->
+            preferences[FIRST_LAUNCH_KEY] = false
         }
     }
 }

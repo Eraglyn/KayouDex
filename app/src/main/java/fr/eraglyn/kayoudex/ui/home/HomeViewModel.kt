@@ -4,6 +4,7 @@ package fr.eraglyn.kayoudex.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import fr.eraglyn.kayoudex.data.preferences.SettingsDataStore
 import fr.eraglyn.kayoudex.domain.Family
 import fr.eraglyn.kayoudex.domain.KayouRepository
 import fr.eraglyn.kayoudex.domain.Mineral
@@ -176,7 +177,8 @@ private data class LocalUiState(
 )
 
 class HomeViewModel(
-    private val repo: KayouRepository
+    private val repo: KayouRepository,
+    private val settingsDataStore: SettingsDataStore
 ) : ViewModel() {
 
     private val focusedMineralId = MutableStateFlow<Long?>(null)
@@ -184,6 +186,16 @@ class HomeViewModel(
     private val selectedForDeletion = MutableStateFlow<Set<Long>>(emptySet())
     private val errorFlow = MutableStateFlow<String?>(null)
     private val groupingMode = MutableStateFlow(GroupingMode.BY_FAMILY)
+
+    /**
+     * Flow indiquant si c'est la première utilisation de l'application.
+     */
+    val isFirstLaunch: StateFlow<Boolean> = settingsDataStore.isFirstLaunch
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
 
     /**
      * Combine les données du Repository en un seul flux (chaîné car combine max 5 params).
@@ -440,10 +452,25 @@ class HomeViewModel(
             .onFailure { errorFlow.value = it.message ?: "Erreur suppression totale" }
     }
 
-    class Factory(private val repo: KayouRepository) : ViewModelProvider.Factory {
+    /**
+     * Complète le tutoriel et sauvegarde la qualité photo choisie.
+     *
+     * @param photoQuality Qualité de compression des photos (0-100)
+     */
+    fun completeTutorial(photoQuality: Int) = viewModelScope.launch {
+        runCatching {
+            settingsDataStore.setPhotoQuality(photoQuality)
+            settingsDataStore.completeTutorial()
+        }.onFailure { errorFlow.value = it.message ?: "Erreur lors de la sauvegarde" }
+    }
+
+    class Factory(
+        private val repo: KayouRepository,
+        private val settingsDataStore: SettingsDataStore
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return HomeViewModel(repo) as T
+            return HomeViewModel(repo, settingsDataStore) as T
         }
     }
 }
