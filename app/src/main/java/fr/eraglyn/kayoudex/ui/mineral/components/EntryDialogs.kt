@@ -7,24 +7,19 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -36,19 +31,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
-import coil.compose.AsyncImage
-import fr.eraglyn.kayoudex.R
 import fr.eraglyn.kayoudex.domain.CollectionEntry
 import fr.eraglyn.kayoudex.domain.CollectionEntryCreate
 import fr.eraglyn.kayoudex.domain.CutState
 import fr.eraglyn.kayoudex.utils.PhotoManager
-import fr.eraglyn.kayoudex.utils.capitalizeFirstLetter
 
 @Composable
 fun AddEntryDialog(
@@ -57,11 +48,15 @@ fun AddEntryDialog(
     onConfirm: (CollectionEntryCreate) -> Unit
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
+
 
     var color by remember { mutableStateOf("") }
     var cutState by remember { mutableStateOf(CutState.RAW) }
     var cutShape by remember { mutableStateOf("") }
     var provenance by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
     var photoUri by remember { mutableStateOf<String?>(null) }
     var tempSelectedUri by remember { mutableStateOf<Uri?>(null) }
 
@@ -107,48 +102,131 @@ fun AddEntryDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ajouter une entrée") },
+        modifier = Modifier.fillMaxWidth(0.9f),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                EntryFormFields(
-                    color = color,
-                    onColorChange = { color = it },
-                    cutState = cutState,
-                    onCutStateChange = { cutState = it },
-                    cutShape = cutShape,
-                    onCutShapeChange = { cutShape = it },
-                    provenance = provenance,
-                    onProvenanceChange = { provenance = it }
-                )
+            // Layout adaptatif : colonnes multiples si assez d'espace
+            val shouldUseMultiColumn = screenWidth > 600.dp
 
-                EntryPhotoSection(
-                    photoUri = photoUri,
-                    tempSelectedUri = tempSelectedUri,
-                    onSelectPhoto = {
-                        when {
-                            ContextCompat.checkSelfPermission(
-                                context,
-                                permission
-                            ) == PackageManager.PERMISSION_GRANTED -> {
-                                photoPickerLauncher.launch("image/*")
-                            }
-                            else -> {
-                                permissionLauncher.launch(permission)
-                            }
-                        }
-                    },
-                    onDeletePhoto = {
-                        photoUri?.let { PhotoManager.deletePhoto(it) }
-                        photoUri = null
-                        tempSelectedUri = null
+            if (shouldUseMultiColumn) {
+                // Layout 2 colonnes
+                Row(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Colonne 1 : Couleur, État, Forme
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        EntryFormFields(
+                            color = color,
+                            onColorChange = { color = it },
+                            cutState = cutState,
+                            onCutStateChange = { cutState = it },
+                            cutShape = cutShape,
+                            onCutShapeChange = { cutShape = it },
+                            provenance = "",
+                            onProvenanceChange = {},
+                            description = "",
+                            onDescriptionChange = {}
+                        )
                     }
-                )
 
-                formError?.let {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
+                    // Colonne 2 : Photo, Provenance, Description, Erreurs
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        EntryPhotoSection(
+                            photoUri = photoUri,
+                            tempSelectedUri = tempSelectedUri,
+                            onSelectPhoto = {
+                                when {
+                                    ContextCompat.checkSelfPermission(
+                                        context,
+                                        permission
+                                    ) == PackageManager.PERMISSION_GRANTED -> {
+                                        photoPickerLauncher.launch("image/*")
+                                    }
+                                    else -> {
+                                        permissionLauncher.launch(permission)
+                                    }
+                                }
+                            },
+                            onDeletePhoto = {
+                                photoUri?.let { PhotoManager.deletePhoto(it) }
+                                photoUri = null
+                                tempSelectedUri = null
+                            }
+                        )
+
+                        formError?.let {
+                            Text(
+                                text = it,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Layout simple colonne (compact)
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    EntryFormFields(
+                        color = color,
+                        onColorChange = { color = it },
+                        cutState = cutState,
+                        onCutStateChange = { cutState = it },
+                        cutShape = cutShape,
+                        onCutShapeChange = { cutShape = it },
+                        provenance = provenance,
+                        onProvenanceChange = { provenance = it },
+                        description = description,
+                        onDescriptionChange = { description = it }
                     )
+
+                    EntryPhotoSection(
+                        photoUri = photoUri,
+                        tempSelectedUri = tempSelectedUri,
+                        onSelectPhoto = {
+                            when {
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    permission
+                                ) == PackageManager.PERMISSION_GRANTED -> {
+                                    photoPickerLauncher.launch("image/*")
+                                }
+                                else -> {
+                                    permissionLauncher.launch(permission)
+                                }
+                            }
+                        },
+                        onDeletePhoto = {
+                            photoUri?.let { PhotoManager.deletePhoto(it) }
+                            photoUri = null
+                            tempSelectedUri = null
+                        }
+                    )
+
+                    formError?.let {
+                        Text(
+                            text = it,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
         },
@@ -163,7 +241,8 @@ fun AddEntryDialog(
                             color = color.trim().ifBlank { null },
                             cutState = cutState,
                             cutShape = cutShape.trim().ifBlank { null },
-                            provenance = provenance.trim().ifBlank { null }
+                            provenance = provenance.trim().ifBlank { null },
+                            description = description.trim().ifBlank { null }
                         )
                     )
                 }
@@ -186,11 +265,15 @@ fun EditEntryDialog(
     onConfirm: (CollectionEntry) -> Unit
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
+
 
     var color by remember { mutableStateOf(entry.color.orEmpty()) }
     var cutState by remember { mutableStateOf(entry.cutState) }
     var cutShape by remember { mutableStateOf(entry.cutShape.orEmpty()) }
     var provenance by remember { mutableStateOf(entry.provenance.orEmpty()) }
+    var description by remember { mutableStateOf(entry.description.orEmpty()) }
     var photoUri by remember { mutableStateOf<String?>(entry.photoUri) }
     var tempSelectedUri by remember { mutableStateOf<Uri?>(null) }
     val originalPhotoUri = remember { entry.photoUri }
@@ -242,50 +325,135 @@ fun EditEntryDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Modifier l'entrée") },
+        modifier = Modifier.fillMaxWidth(0.9f),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                EntryFormFields(
-                    color = color,
-                    onColorChange = { color = it },
-                    cutState = cutState,
-                    onCutStateChange = { cutState = it },
-                    cutShape = cutShape,
-                    onCutShapeChange = { cutShape = it },
-                    provenance = provenance,
-                    onProvenanceChange = { provenance = it }
-                )
+            // Layout adaptatif : colonnes multiples si assez d'espace
+            val shouldUseMultiColumn = screenWidth > 600.dp
 
-                EntryPhotoSection(
-                    photoUri = photoUri,
-                    tempSelectedUri = tempSelectedUri,
-                    onSelectPhoto = {
-                        when {
-                            ContextCompat.checkSelfPermission(
-                                context,
-                                permission
-                            ) == PackageManager.PERMISSION_GRANTED -> {
-                                photoPickerLauncher.launch("image/*")
-                            }
-                            else -> {
-                                permissionLauncher.launch(permission)
-                            }
-                        }
-                    },
-                    onDeletePhoto = {
-                        if (photoUri != originalPhotoUri) {
-                            photoUri?.let { PhotoManager.deletePhoto(it) }
-                        }
-                        photoUri = null
-                        tempSelectedUri = null
+            if (shouldUseMultiColumn) {
+                // Layout 2 colonnes
+                Row(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Colonne 1 : champs texte
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        EntryFormFields(
+                            color = color,
+                            onColorChange = { color = it },
+                            cutState = cutState,
+                            onCutStateChange = { cutState = it },
+                            cutShape = cutShape,
+                            onCutShapeChange = { cutShape = it },
+                            provenance = provenance,
+                            onProvenanceChange = { provenance = it },
+                            description = description,
+                            onDescriptionChange = { description = it }
+                        )
                     }
-                )
 
-                formError?.let {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
+                    // Colonne 2 : photo et erreurs
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        EntryPhotoSection(
+                            photoUri = photoUri,
+                            tempSelectedUri = tempSelectedUri,
+                            onSelectPhoto = {
+                                when {
+                                    ContextCompat.checkSelfPermission(
+                                        context,
+                                        permission
+                                    ) == PackageManager.PERMISSION_GRANTED -> {
+                                        photoPickerLauncher.launch("image/*")
+                                    }
+                                    else -> {
+                                        permissionLauncher.launch(permission)
+                                    }
+                                }
+                            },
+                            onDeletePhoto = {
+                                if (photoUri != originalPhotoUri) {
+                                    photoUri?.let { PhotoManager.deletePhoto(it) }
+                                }
+                                photoUri = null
+                                tempSelectedUri = null
+                            }
+                        )
+
+                        formError?.let {
+                            Text(
+                                text = it,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Layout simple colonne (compact)
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    EntryFormFields(
+                        color = color,
+                        onColorChange = { color = it },
+                        cutState = cutState,
+                        onCutStateChange = { cutState = it },
+                        cutShape = cutShape,
+                        onCutShapeChange = { cutShape = it },
+                        provenance = provenance,
+                        onProvenanceChange = { provenance = it },
+                        description = description,
+                        onDescriptionChange = { description = it }
                     )
+
+                    EntryPhotoSection(
+                        photoUri = photoUri,
+                        tempSelectedUri = tempSelectedUri,
+                        onSelectPhoto = {
+                            when {
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    permission
+                                ) == PackageManager.PERMISSION_GRANTED -> {
+                                    photoPickerLauncher.launch("image/*")
+                                }
+                                else -> {
+                                    permissionLauncher.launch(permission)
+                                }
+                            }
+                        },
+                        onDeletePhoto = {
+                            if (photoUri != originalPhotoUri) {
+                                photoUri?.let { PhotoManager.deletePhoto(it) }
+                            }
+                            photoUri = null
+                            tempSelectedUri = null
+                        }
+                    )
+
+                    formError?.let {
+                        Text(
+                            text = it,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
         },
@@ -304,7 +472,8 @@ fun EditEntryDialog(
                             color = color.trim().ifBlank { null },
                             cutState = cutState,
                             cutShape = cutShape.trim().ifBlank { null },
-                            provenance = provenance.trim().ifBlank { null }
+                            provenance = provenance.trim().ifBlank { null },
+                            description = description.trim().ifBlank { null }
                         )
                     )
                 }
@@ -330,35 +499,40 @@ internal fun CutStateSelector(
         Spacer(modifier = Modifier.height(6.dp))
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectable(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .selectable(
+                        selected = selected == CutState.RAW,
+                        onClick = { onSelected(CutState.RAW) }
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
                     selected = selected == CutState.RAW,
                     onClick = { onSelected(CutState.RAW) }
-                ),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(
-                selected = selected == CutState.RAW,
-                onClick = { onSelected(CutState.RAW) }
-            )
-            Text("Brute")
-        }
+                )
+                Text("Brute")
+            }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectable(
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .selectable(
+                        selected = selected == CutState.CUT,
+                        onClick = { onSelected(CutState.CUT) }
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
                     selected = selected == CutState.CUT,
                     onClick = { onSelected(CutState.CUT) }
-                ),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(
-                selected = selected == CutState.CUT,
-                onClick = { onSelected(CutState.CUT) }
-            )
-            Text("Taillée")
+                )
+                Text("Taillée")
+            }
         }
     }
 }

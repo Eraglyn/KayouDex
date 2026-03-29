@@ -26,6 +26,7 @@ L'application s'inspire du concept du Pokédex : un catalogue complet de minéra
   - État (brut ou taillé)
   - Forme de taille (si taillé)
   - Provenance géographique
+  - Description libre du spécimen
 - Modification et suppression de spécimens
 - Système de focus pour visualiser un spécimen particulier
 

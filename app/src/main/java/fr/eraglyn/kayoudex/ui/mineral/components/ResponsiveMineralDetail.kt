@@ -1,8 +1,8 @@
 package fr.eraglyn.kayoudex.ui.mineral.components
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.eraglyn.kayoudex.domain.CollectionEntry
 import fr.eraglyn.kayoudex.domain.CutState
@@ -216,7 +217,7 @@ private fun VerticalMineralDetailLayout(
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.weight(1f)
             ) {
                 items(
                     items = entries,
@@ -388,6 +389,7 @@ private fun HorizontalMineralDetailLayout(
                                             CharacteristicText("Forme : ${focusedEntry.cutShape ?: "N/A"}")
                                         }
                                         CharacteristicText("Provenance : ${focusedEntry.provenance ?: "N/A"}")
+                                        CharacteristicText("Description : ${focusedEntry.description ?: "N/A"}")
                                     }
                                 }
 

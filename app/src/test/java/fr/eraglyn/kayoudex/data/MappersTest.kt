@@ -107,6 +107,7 @@ class MappersTest {
             cutState = "RAW",
             cutShape = null,
             provenance = "Brésil",
+            description = "Cristal limpide",
             createdAt = 1000L
         )
         val domain = entity.toDomain()
@@ -118,6 +119,7 @@ class MappersTest {
         assertEquals(CutState.RAW, domain.cutState)
         assertNull(domain.cutShape)
         assertEquals("Brésil", domain.provenance)
+        assertEquals("Cristal limpide", domain.description)
         assertEquals(1000L, domain.createdAt)
     }
 
@@ -131,6 +133,7 @@ class MappersTest {
             cutState = "CUT",
             cutShape = "Cabochon",
             provenance = "Madagascar",
+            description = "Taille régulière",
             createdAt = 2000L
         )
         val domain = entity.toDomain()
@@ -138,6 +141,7 @@ class MappersTest {
         assertEquals(2, domain.id)
         assertEquals(CutState.CUT, domain.cutState)
         assertEquals("Cabochon", domain.cutShape)
+        assertEquals("Taille régulière", domain.description)
     }
 
     @Test
@@ -150,6 +154,7 @@ class MappersTest {
             cutState = CutState.RAW,
             cutShape = null,
             provenance = "Brésil",
+            description = "Cristal limpide",
             createdAt = 1000L
         )
         val entity = domain.toEntity()
@@ -161,6 +166,7 @@ class MappersTest {
         assertEquals("RAW", entity.cutState)
         assertNull(entity.cutShape)
         assertEquals("Brésil", entity.provenance)
+        assertEquals("Cristal limpide", entity.description)
         assertEquals(1000L, entity.createdAt)
     }
 
@@ -174,6 +180,7 @@ class MappersTest {
             cutState = CutState.CUT,
             cutShape = "Cabochon",
             provenance = "Madagascar",
+            description = "Taille régulière",
             createdAt = 2000L
         )
         val entity = domain.toEntity()
@@ -181,6 +188,7 @@ class MappersTest {
         assertEquals(2, entity.id)
         assertEquals("CUT", entity.cutState)
         assertEquals("Cabochon", entity.cutShape)
+        assertEquals("Taille régulière", entity.description)
     }
 
     @Test
@@ -221,6 +229,7 @@ class MappersTest {
             cutState = CutState.CUT,
             cutShape = "Test Shape",
             provenance = "Test Place",
+            description = "Test Description",
             createdAt = 123456L
         )
         val entity = original.toEntity()
@@ -239,6 +248,7 @@ class MappersTest {
             cutState = "RAW",
             cutShape = null,
             provenance = "Test",
+            description = "Desc",
             createdAt = 1000L
         )
         val domain = entity.toDomain()
@@ -256,6 +266,7 @@ class MappersTest {
             cutState = "RAW",
             cutShape = null,
             provenance = "Test",
+            description = "Desc",
             createdAt = 1000L
         )
         val domain = entity.toDomain()
@@ -273,10 +284,29 @@ class MappersTest {
             cutState = "RAW",
             cutShape = null,
             provenance = null,
+            description = "Desc",
             createdAt = 1000L
         )
         val domain = entity.toDomain()
 
         assertNull(domain.provenance)
+    }
+
+    @Test
+    fun `EntryEntity should handle null description`() {
+        val entity = EntryEntity(
+            id = 1,
+            mineralId = 10,
+            photoUri = "test.jpg",
+            color = "Test",
+            cutState = "RAW",
+            cutShape = null,
+            provenance = "Test",
+            description = null,
+            createdAt = 1000L
+        )
+        val domain = entity.toDomain()
+
+        assertNull(domain.description)
     }
 }

@@ -119,6 +119,7 @@ fun EntryEntity.toDomain(): CollectionEntry = CollectionEntry(
     cutState = if (cutState == "CUT") CutState.CUT else CutState.RAW,
     cutShape = cutShape,
     provenance = provenance,
+    description = description,
     createdAt = createdAt
 )
 
@@ -137,5 +138,6 @@ fun CollectionEntry.toEntity(): EntryEntity = EntryEntity(
     cutState = cutState.name, // RAW / CUT
     cutShape = cutShape,
     provenance = provenance,
+    description = description,
     createdAt = createdAt
 )

@@ -3,6 +3,7 @@ package fr.eraglyn.kayoudex.ui.mineral.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,8 @@ import fr.eraglyn.kayoudex.utils.capitalizeFirstLetter
  * @param onCutShapeChange Callback quand la forme change
  * @param provenance Provenance de la pierre
  * @param onProvenanceChange Callback quand la provenance change
+ * @param description Description de la pierre
+ * @param onDescriptionChange Callback quand la description change
  */
 @Composable
 fun EntryFormFields(
@@ -35,6 +38,8 @@ fun EntryFormFields(
     onCutShapeChange: (String) -> Unit,
     provenance: String,
     onProvenanceChange: (String) -> Unit,
+    description: String,
+    onDescriptionChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -69,6 +74,15 @@ fun EntryFormFields(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Provenance") },
             singleLine = true
+        )
+
+        OutlinedTextField(
+            value = description,
+            onValueChange = { onDescriptionChange(it.capitalizeFirstLetter()) },
+            modifier = Modifier.fillMaxWidth().height(120.dp),
+            label = { Text("Description") },
+            singleLine = false,
+            maxLines = 4
         )
     }
 }

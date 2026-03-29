@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
@@ -19,8 +21,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import fr.eraglyn.kayoudex.utils.capitalizeFirstLetter
 
 /**
@@ -121,6 +126,9 @@ fun AddMineralDialog(
 ) {
     if (!visible) return
 
+    val configuration = LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
+
     var name by remember { mutableStateOf("") }
     var familyModeCreate by remember { mutableStateOf(false) } // false = choisir existante, true = créer nouvelle
     var selectedFamily by remember { mutableStateOf(existingFamilies.firstOrNull().orEmpty()) }
@@ -146,8 +154,165 @@ fun AddMineralDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ajouter un minéral") },
+        modifier = Modifier.fillMaxWidth(0.9f),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val shouldUseMultiColumn = screenWidth > 600.dp
+
+            if (shouldUseMultiColumn) {
+                // Layout 2 colonnes
+                Row(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    // Colonne 1: Nom et Famille
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it.capitalizeFirstLetter() },
+                            label = { Text("Nom *") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { familyModeCreate = false }) {
+                                Text(
+                                    text = "Famille existante",
+                                    color = if (!familyModeCreate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            TextButton(onClick = { familyModeCreate = true }) {
+                                Text(
+                                    text = "Nouvelle famille",
+                                    color = if (familyModeCreate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        if (!familyModeCreate) {
+                            ExposedDropdownMenuBox(
+                                expanded = familyExpanded,
+                                onExpandedChange = { familyExpanded = !familyExpanded }
+                            ) {
+                                OutlinedTextField(
+                                    value = selectedFamily,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text("Famille *") },
+                                    trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = familyExpanded)
+                                    },
+                                    modifier = Modifier
+                                        .menuAnchor()
+                                        .fillMaxWidth()
+                                )
+
+                                ExposedDropdownMenu(
+                                    expanded = familyExpanded,
+                                    onDismissRequest = { familyExpanded = false }
+                                ) {
+                                    existingFamilies.forEach { family ->
+                                        DropdownMenuItem(
+                                            text = { Text(family) },
+                                            onClick = {
+                                                selectedFamily = family
+                                                familyExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (existingFamilies.isEmpty()) {
+                                Text(
+                                    "Aucune famille existante. Passe en mode \"Nouvelle famille\".",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        } else {
+                            OutlinedTextField(
+                                value = newFamily,
+                                onValueChange = { newFamily = it.capitalizeFirstLetter() },
+                                label = { Text("Nouvelle famille *") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+
+                    // Colonne 2: Caractéristiques
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = crystalSystem,
+                            onValueChange = { crystalSystem = it.capitalizeFirstLetter() },
+                            label = { Text("Système cristallin *") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value = hardnessText,
+                            onValueChange = { hardnessText = it },
+                            label = { Text("Dureté (optionnel)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value = optical1Text,
+                            onValueChange = { optical1Text = it },
+                            label = { Text("Indice optique 1 (optionnel)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value = optical2Text,
+                            onValueChange = { optical2Text = it },
+                            label = { Text("Indice optique 2 (optionnel)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value = birefringence,
+                            onValueChange = { birefringence = it.capitalizeFirstLetter() },
+                            label = { Text("Biréfringence *") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        error?.let {
+                            Text(
+                                text = it,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            } else {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.capitalizeFirstLetter() },
@@ -270,6 +435,7 @@ fun AddMineralDialog(
                     )
                 }
             }
+        }
         },
         confirmButton = {
             Button(onClick = {

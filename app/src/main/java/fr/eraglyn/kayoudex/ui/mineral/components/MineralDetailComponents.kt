@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import fr.eraglyn.kayoudex.domain.CollectionEntry
 import fr.eraglyn.kayoudex.domain.CutState
 import fr.eraglyn.kayoudex.domain.Mineral
-import fr.eraglyn.kayoudex.ui.components.MineralPhotoDisplay
 import fr.eraglyn.kayoudex.ui.components.MineralPhotoWithBox
 
 /**
@@ -113,6 +112,7 @@ fun MineralDetailDialog(
                         CharacteristicText("Forme : ${focusedEntry.cutShape ?: "N/A"}")
                     }
                     CharacteristicText("Provenance : ${focusedEntry.provenance ?: "N/A"}")
+                    CharacteristicText("Description : ${focusedEntry.description ?: "N/A"}")
                 }
 
             }
@@ -166,6 +166,11 @@ fun CharacteristicsSection(
     }
 }
 
+/**
+ * Affiche une ligne de caractéristique avec un style uniforme et une icône appropriée.
+ *
+ * @param text Texte de la caractéristique (ex: "Couleur : Rose")
+ */
 /**
  * Affiche une ligne de caractéristique avec un style uniforme.
  *

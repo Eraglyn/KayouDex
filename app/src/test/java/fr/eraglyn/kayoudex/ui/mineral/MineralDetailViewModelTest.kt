@@ -59,6 +59,7 @@ class MineralDetailViewModelTest {
         cutState = CutState.RAW,
         cutShape = null,
         provenance = "Brésil",
+        description = null,
         createdAt = 1000L
     )
 
@@ -70,6 +71,7 @@ class MineralDetailViewModelTest {
         cutState = CutState.CUT,
         cutShape = "Cabochon",
         provenance = "Madagascar",
+        description = null,
         createdAt = 2000L
     )
 
@@ -180,7 +182,8 @@ class MineralDetailViewModelTest {
             color = "Bleu",
             cutState = CutState.RAW,
             cutShape = null,
-            provenance = "France"
+            provenance = "France",
+            description = null
         )
 
         viewModel.addEntry(newEntry)
@@ -262,7 +265,8 @@ class MineralDetailViewModelTest {
             color = "Test",
             cutState = CutState.RAW,
             cutShape = null,
-            provenance = "Test"
+            provenance = "Test",
+            description = null
         )
 
         viewModel.addEntry(newEntry)

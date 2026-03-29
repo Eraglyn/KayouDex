@@ -228,6 +228,7 @@ class KayouRepositoryImpl(
             cutState = create.cutState.name,
             cutShape = create.cutShape?.trim().takeUnless { it.isNullOrBlank() },
             provenance = create.provenance?.trim().takeUnless { it.isNullOrBlank() },
+            description = create.description?.trim().takeUnless { it.isNullOrBlank() },
             createdAt = System.currentTimeMillis()
         )
         return entryDao.insert(entity)

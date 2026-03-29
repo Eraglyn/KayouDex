@@ -71,6 +71,7 @@ data class CollectionEntry(
     val cutState: CutState,
     val cutShape: String?,
     val provenance: String?,
+    val description: String?,
     val createdAt: Long
 )
 
@@ -117,5 +118,6 @@ data class CollectionEntryCreate(
     val color: String?,
     val cutState: CutState,
     val cutShape: String?,
-    val provenance: String?
+    val provenance: String?,
+    val description: String?
 )
