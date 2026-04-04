@@ -7,13 +7,12 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.withTransaction
-import androidx.sqlite.db.SupportSQLiteDatabase
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import fr.eraglyn.kayoudex.R
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 @Database(
@@ -22,43 +21,168 @@ import kotlinx.coroutines.withContext
     exportSchema = false
 )
 abstract class KayouDexDatabase : RoomDatabase() {
+
     abstract fun familyDao(): FamilyDao
     abstract fun mineralDao(): MineralDao
     abstract fun entryDao(): EntryDao
 
     companion object {
+        private const val TAG = "KayouDexDatabase"
+        private const val DATABASE_NAME = "kayoudex.db"
+
         @Volatile
         private var INSTANCE: KayouDexDatabase? = null
 
-        // Compat avec ton ServiceLocator actuel
+        /**
+         * Empêche deux initialisations JSON de tourner en parallèle.
+         */
+        private val initializationMutex = Mutex()
+
+        /**
+         * Compatibilité avec le ServiceLocator existant.
+         */
         fun getInstance(context: Context): KayouDexDatabase = getDatabase(context)
 
         fun getDatabase(context: Context): KayouDexDatabase {
+            val appContext = context.applicationContext
+
             return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
+                INSTANCE ?: Room.databaseBuilder(
+                    appContext,
                     KayouDexDatabase::class.java,
-                    "kayoudex.db"
+                    DATABASE_NAME
                 )
-                    .fallbackToDestructiveMigration()
-                    .addCallback(PrepopulateCallback(context.applicationContext))
+                    // Important :
+                    // on retire fallbackToDestructiveMigration() pour éviter
+                    // toute recréation silencieuse qui effacerait les données.
                     .build()
-                INSTANCE = instance
-                instance
+                    .also { INSTANCE = it }
             }
         }
 
         /**
-         * Charge les données par défaut depuis le fichier JSON.
-         * Peut être appelée manuellement pour réinitialiser la base avec les données par défaut.
+         * Initialise les données par défaut uniquement si la base est vide.
+         * À utiliser au démarrage de l'application.
+         */
+        suspend fun ensureDefaultDataLoaded(context: Context) {
+            seedFromJson(
+                context = context.applicationContext,
+                rawResId = R.raw.minerals,
+                onlyIfDatabaseIsEmpty = true
+            )
+        }
+
+        /**
+         * Recharge explicitement les données par défaut.
+         * À utiliser après une remise à zéro volontaire de la base.
          */
         suspend fun loadDefaultData(context: Context) {
-            prepopulateFromJson(context, R.raw.minerals)
+            seedFromJson(
+                context = context.applicationContext,
+                rawResId = R.raw.minerals,
+                onlyIfDatabaseIsEmpty = false
+            )
         }
+
+        private suspend fun seedFromJson(
+            context: Context,
+            @RawRes rawResId: Int,
+            onlyIfDatabaseIsEmpty: Boolean
+        ) {
+            initializationMutex.withLock {
+                val database = getDatabase(context)
+                val familyDao = database.familyDao()
+                val mineralDao = database.mineralDao()
+
+                val initialFamilyCount = familyDao.countAll()
+                val initialMineralCount = mineralDao.countAll()
+
+                if (onlyIfDatabaseIsEmpty && (initialFamilyCount > 0 || initialMineralCount > 0)) {
+                    Log.d(
+                        TAG,
+                        "Initialisation ignorée : base déjà non vide " +
+                                "(families=$initialFamilyCount, minerals=$initialMineralCount)"
+                    )
+                    return
+                }
+
+                val jsonText = withContext(Dispatchers.IO) {
+                    context.resources
+                        .openRawResource(rawResId)
+                        .bufferedReader()
+                        .use { it.readText() }
+                }
+
+                val dtoArray: Array<MineralJsonDto> =
+                    Gson().fromJson(jsonText, Array<MineralJsonDto>::class.java)
+                        ?: emptyArray<MineralJsonDto>()
+
+                if (dtoArray.isEmpty()) {
+                    Log.w(TAG, "Aucune donnée par défaut à importer.")
+                    return
+                }
+
+                var insertedFamilies = 0
+                var insertedMinerals = 0
+
+                database.withTransaction {
+                    dtoArray.forEach { dto ->
+                        val familyName = dto.famille.cleanText()
+                        val mineralName = dto.nom.cleanText()
+
+                        if (familyName.isNullOrBlank() || mineralName.isNullOrBlank()) {
+                            return@forEach
+                        }
+
+                        val familyInsertResult = familyDao.insertIgnore(
+                            FamilyEntity(name = familyName)
+                        )
+                        if (familyInsertResult != -1L) {
+                            insertedFamilies++
+                        }
+
+                        val familyId = familyDao.getByName(familyName)?.id ?: return@forEach
+
+                        val mineralInsertResult = mineralDao.insertIgnore(
+                            MineralEntity(
+                                name = mineralName,
+                                familyId = familyId,
+                                crystalSystem = dto.systemeCristallin.cleanText()
+                                    ?: DEFAULT_CRYSTAL_SYSTEM,
+                                hardness = dto.durete,
+                                opticalIndex1 = dto.indiceOptiqueMin,
+                                opticalIndex2 = dto.indiceOptiqueMax,
+                                birefringence = dto.birefringence.cleanText()
+                                    ?: DEFAULT_BIREFRINGENCE
+                            )
+                        )
+                        if (mineralInsertResult != -1L) {
+                            insertedMinerals++
+                        }
+                    }
+                }
+
+                val finalFamilyCount = familyDao.countAll()
+                val finalMineralCount = mineralDao.countAll()
+
+                Log.d(
+                    TAG,
+                    "Import JSON terminé : " +
+                            "familles ajoutées=$insertedFamilies, " +
+                            "minéraux ajoutés=$insertedMinerals, " +
+                            "totaux finaux families=$finalFamilyCount, minerals=$finalMineralCount"
+                )
+            }
+        }
+
+        private const val DEFAULT_CRYSTAL_SYSTEM = "Autres systèmes cristallins"
+        private const val DEFAULT_BIREFRINGENCE = "Inconnu"
     }
 }
 
-/** DTO JSON */
+/**
+ * DTO utilisé pour parser minerals.json.
+ */
 private data class MineralJsonDto(
     @SerializedName("nom") val nom: String,
     @SerializedName("famille") val famille: String,
@@ -69,80 +193,5 @@ private data class MineralJsonDto(
     @SerializedName("systemeCristallin") val systemeCristallin: String? = null
 )
 
-private class PrepopulateCallback(
-    private val appContext: Context
-) : RoomDatabase.Callback() {
-
-    override fun onCreate(db: SupportSQLiteDatabase) {
-        super.onCreate(db)
-        // Import au 1er lancement de la DB (bloquant pour garantir l'import)
-        CoroutineScope(Dispatchers.IO).launch {
-            runCatching {
-                Log.d("KayouDexDB", "Début du chargement des données depuis minerals.json")
-                prepopulateFromJson(appContext, R.raw.minerals)
-                Log.d("KayouDexDB", "Chargement terminé avec succès")
-            }.onFailure { e ->
-                Log.e("KayouDexDB", "Erreur lors du chargement des données: ${e.message}", e)
-            }
-        }
-    }
-}
-
-private suspend fun prepopulateFromJson(context: Context, @RawRes rawResId: Int) {
-    Log.d("KayouDexDB", "=== Début prepopulateFromJson ===")
-    val database = KayouDexDatabase.getDatabase(context)
-    val familyDao = database.familyDao()
-    val mineralDao = database.mineralDao()
-
-    val jsonText = withContext(Dispatchers.IO) {
-        context.resources.openRawResource(rawResId)
-            .bufferedReader()
-            .use { it.readText() }
-    }
-    Log.d("KayouDexDB", "JSON lu, longueur: ${jsonText.length}")
-
-    val dtoArray = Gson().fromJson(jsonText, Array<MineralJsonDto>::class.java) ?: emptyArray()
-    Log.d("KayouDexDB", "Nombre de minéraux à importer: ${dtoArray.size}")
-    if (dtoArray.isEmpty()) {
-        Log.w("KayouDexDB", "Le tableau de minéraux est vide!")
-        return
-    }
-
-    database.withTransaction {
-        var familyCount = 0
-        var mineralCount = 0
-        dtoArray.forEach { dto ->
-            val familyName = dto.famille.trim()
-            val mineralName = dto.nom.trim()
-
-            if (familyName.isBlank() || mineralName.isBlank()) return@forEach
-
-            // 1) upsert famille
-            familyDao.insertIgnore(FamilyEntity(name = familyName))
-            familyCount++
-
-            // 2) récupérer familyId
-            val family = familyDao.getByName(familyName) ?: return@forEach
-
-            // 3) upsert minéral (name est unique côté table minerals)
-            mineralDao.insertIgnore(
-                MineralEntity(
-                    name = mineralName,
-                    familyId = family.id,
-                    crystalSystem = dto.systemeCristallin?.trim().takeUnless { it.isNullOrBlank() } ?: "Autres systèmes cristallins",
-                    hardness = dto.durete,
-                    opticalIndex1 = dto.indiceOptiqueMin,
-                    opticalIndex2 = dto.indiceOptiqueMax,
-                    birefringence = dto.birefringence?.trim().takeUnless { it.isNullOrBlank() } ?: "Inconnu"
-                )
-            )
-            mineralCount++
-        }
-        Log.d("KayouDexDB", "Import terminé: $familyCount familles tentées, $mineralCount minéraux tentés")
-    }
-
-    // Vérification finale
-    val finalFamilyCount = familyDao.countAll()
-    val finalMineralCount = mineralDao.countAll()
-    Log.d("KayouDexDB", "=== Fin prepopulateFromJson === Familles: $finalFamilyCount, Minéraux: $finalMineralCount")
-}
+private fun String?.cleanText(): String? =
+    this?.trim()?.takeIf { it.isNotEmpty() }
