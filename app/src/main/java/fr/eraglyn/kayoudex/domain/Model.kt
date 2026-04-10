@@ -13,11 +13,13 @@ enum class CutState { RAW, CUT }
  *
  * Représente un groupe taxonomique de minéraux partageant des caractéristiques communes.
  *
- * @property id Identifiant unique de la famille
+ * @property id Identifiant unique de la famille (auto-généré par Room)
+ * @property exportId Identifiant stable pour la sauvegarde/restauration (UUID)
  * @property name Nom de la famille (ex: "Silicates")
  */
 data class Family(
     val id: Long,
+    val exportId: String,
     val name: String
 )
 
@@ -26,7 +28,8 @@ data class Family(
  *
  * Représente une fiche de référence d'un minéral avec toutes ses propriétés.
  *
- * @property id Identifiant unique du minéral
+ * @property id Identifiant unique du minéral (auto-généré par Room)
+ * @property exportId Identifiant stable pour la sauvegarde/restauration (UUID)
  * @property name Nom du minéral (ex: "Quartz")
  * @property familyId Identifiant de la famille à laquelle appartient le minéral
  * @property familyName Nom de la famille (dénormalisé pour faciliter l'affichage)
@@ -38,6 +41,7 @@ data class Family(
  */
 data class Mineral(
     val id: Long,
+    val exportId: String,
     val name: String,
     val familyId: Long,
     val familyName: String,
@@ -54,7 +58,8 @@ data class Mineral(
  * Représente une pierre réelle possédée, avec ses caractéristiques individuelles.
  * Un même minéral peut avoir plusieurs spécimens dans la collection.
  *
- * @property id Identifiant unique du spécimen
+ * @property id Identifiant unique du spécimen (auto-généré par Room)
+ * @property exportId Identifiant stable pour la sauvegarde/restauration (UUID)
  * @property mineralId Identifiant du minéral de référence
  * @property photoUri URI de la photo du spécimen (stockage interne), null si pas de photo
  * @property color Couleur du spécimen (ex: "Rose", "Transparent"), null si non spécifiée
@@ -65,6 +70,7 @@ data class Mineral(
  */
 data class CollectionEntry(
     val id: Long,
+    val exportId: String,
     val mineralId: Long,
     val photoUri: String?,
     val color: String?,

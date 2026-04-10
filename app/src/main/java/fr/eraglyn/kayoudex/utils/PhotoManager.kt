@@ -119,15 +119,98 @@ object PhotoManager {
     }
 
     /**
-     * Vérifie si un fichier photo existe réellement dans le système de fichiers.
+     * Crée un répertoire temporaire pour les opérations de backup.
      *
-     * Utile pour valider les chemins avant affichage ou pour le debugging.
-     *
-     * @param photoPath Chemin absolu de la photo à vérifier
-     * @return `true` si le fichier existe, `false` sinon ou si le chemin est null/vide
+     * @param context Context
+     * @return Le répertoire temporaire créé
      */
-    fun photoExists(photoPath: String?): Boolean {
-        if (photoPath.isNullOrBlank()) return false
-        return File(photoPath).exists()
+    fun createBackupTempDirectory(context: Context): File {
+        val tempDir = File(context.cacheDir, "backup_${System.currentTimeMillis()}")
+        tempDir.mkdirs()
+        return tempDir
+    }
+
+    /**
+     * Supprime récursivement un répertoire.
+     *
+     * @param dir Répertoire à supprimer
+     * @return true si succès, false sinon
+     */
+    fun deleteDirectoryRecursively(dir: File): Boolean {
+        return try {
+            if (!dir.exists()) return true
+            if (dir.isDirectory) {
+                dir.listFiles()?.forEach { child ->
+                    deleteDirectoryRecursively(child)
+                }
+            }
+            dir.delete()
+        } catch (e: Exception) {
+            Log.e("PhotoManager", "Erreur lors de la suppression du répertoire", e)
+            false
+        }
+    }
+
+    /**
+     * Copie une photo depuis un File source vers le stockage interne.
+     *
+     * Utile lors de la restauration depuis une archive.
+     *
+     * @param context Context
+     * @param sourceFile File source
+     * @param suggestedFileName Nom suggéré pour le fichier (sinon généré automatiquement)
+     * @return Chemin absolu du fichier copié, ou null si l'opération échoue
+     */
+    fun copyPhotoFromFile(
+        context: Context,
+        sourceFile: File,
+        suggestedFileName: String? = null
+    ): String? {
+        return try {
+            val photosDir = File(context.filesDir, PHOTOS_DIR).apply {
+                if (!exists()) mkdirs()
+            }
+            val fileName = suggestedFileName ?: "mineral_${System.currentTimeMillis()}.jpg"
+            val destFile = File(photosDir, fileName)
+
+            // Éviter les collisions de noms
+            var uniqueFile = destFile
+            var counter = 1
+            while (uniqueFile.exists()) {
+                val nameWithoutExt = fileName.substringBeforeLast(".")
+                val ext = fileName.substringAfterLast(".")
+                uniqueFile = File(photosDir, "$nameWithoutExt-$counter.$ext")
+                counter++
+            }
+
+            sourceFile.copyTo(uniqueFile, overwrite = true)
+            uniqueFile.absolutePath
+        } catch (e: Exception) {
+            Log.e("PhotoManager", "Erreur lors de la copie de photo depuis fichier", e)
+            null
+        }
+    }
+
+    /**
+     * Retourne le répertoire interne où sont stockées les photos.
+     *
+     * @param context Context
+     * @return Le répertoire des photos
+     */
+    fun getPhotosDirectory(context: Context): File {
+        return File(context.filesDir, PHOTOS_DIR).apply {
+            if (!exists()) mkdirs()
+        }
+    }
+
+    /**
+     * Liste tous les fichiers photos du stockage interne.
+     *
+     * @param context Context
+     * @return Liste des fichiers (noms uniquement)
+     */
+    fun listPhotoFiles(context: Context): List<String> {
+        val photosDir = getPhotosDirectory(context)
+        return photosDir.listFiles()?.map { it.name } ?: emptyList()
     }
 }

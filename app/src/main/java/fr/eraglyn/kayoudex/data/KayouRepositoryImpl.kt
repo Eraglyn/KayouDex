@@ -1,7 +1,9 @@
 package fr.eraglyn.kayoudex.data
 
 import android.content.Context
+import android.net.Uri
 import androidx.room.withTransaction
+import fr.eraglyn.kayoudex.data.backup.toExportDto
 import fr.eraglyn.kayoudex.data.local.EntryDao
 import fr.eraglyn.kayoudex.data.local.EntryEntity
 import fr.eraglyn.kayoudex.data.local.FamilyDao
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import java.io.File
 import java.util.Locale
 
 /**
@@ -229,6 +232,99 @@ class KayouRepositoryImpl(
         settingsDataStore.markDatabaseDefaultsInitialized()
     }
 
+    override suspend fun exportBackupToUri(uri: Uri): fr.eraglyn.kayoudex.data.backup.BackupResult {
+        return try {
+            // Récupérer toutes les données
+            val familyEntities = familyDao.observeFamilies().first()
+            val mineralEntities = mineralDao.observeMinerals().first()
+            val entryEntities = entryDao.getAllEntries()
+
+            // Convertir les familles
+            val families = familyEntities.map { it.toDomain() }
+            val familyMap = familyEntities.associateBy { it.id }
+
+            // Construire une map des photos par entryId
+            val photoUrisByEntryId = entryEntities.associate { entry ->
+                entry.id to entry.photoUri
+            }
+
+            // Convertir en DTOs d'export
+            val familyDtos = families.map { it.toExportDto() }
+
+            val mineralDtos = mineralEntities.map { mineralEntity ->
+                val familyExportId = familyMap[mineralEntity.familyId]?.exportId
+                    ?: throw IllegalStateException("Famille introuvable pour minéral ${mineralEntity.name}")
+                val familyName = familyMap[mineralEntity.familyId]?.name ?: "Inconnue"
+                mineralEntity.toDomain(familyName).toExportDto(familyExportId)
+            }
+
+            val entryDtos = entryEntities.map { entryEntity ->
+                val mineralEntity = mineralEntities.find { it.id == entryEntity.mineralId }
+                    ?: throw IllegalStateException("Minéral introuvable pour entrée ${entryEntity.exportId}")
+                val mineralExportId = mineralEntity.exportId
+                entryEntity.toDomain().toExportDto(
+                    mineralExportId,
+                    photoFileName = entryEntity.photoUri?.let { File(it).name }
+                )
+            }
+
+            val settings = fr.eraglyn.kayoudex.data.backup.ExportSettingsDto(
+                photoQuality = settingsDataStore.photoQuality.first()
+            )
+
+            // Exporter
+            val exporter = fr.eraglyn.kayoudex.data.backup.BackupExporter(appContext)
+            exporter.exportToZip(uri, familyDtos, mineralDtos, entryDtos, settings, photoUrisByEntryId)
+        } catch (e: Exception) {
+            fr.eraglyn.kayoudex.data.backup.BackupResult.Failure(
+                error = "Erreur lors de l'export : ${e.message}",
+                cause = e
+            )
+        }
+    }
+
+    override suspend fun restoreBackupFromUri(uri: Uri): fr.eraglyn.kayoudex.data.backup.BackupResult {
+        val importer = fr.eraglyn.kayoudex.data.backup.BackupImporter(appContext)
+        return importer.restoreFromZip(uri)
+    }
+
+    override suspend fun validateBackupUri(uri: Uri): fr.eraglyn.kayoudex.data.backup.BackupValidationResult {
+        return try {
+            val tempDir = PhotoManager.createBackupTempDirectory(appContext)
+            try {
+                val inputStream = appContext.contentResolver.openInputStream(uri)
+                    ?: return fr.eraglyn.kayoudex.data.backup.BackupValidationResult.Invalid(
+                        listOf("Impossible d'ouvrir le fichier")
+                    )
+
+                val entryNames = mutableSetOf<String>()
+                inputStream.use { ins ->
+                    java.util.zip.ZipInputStream(java.io.BufferedInputStream(ins)).use { zis ->
+                        var entry = zis.nextEntry
+                        while (entry != null) {
+                            entryNames.add(entry.name)
+                            entry = zis.nextEntry
+                        }
+                    }
+                }
+
+                fr.eraglyn.kayoudex.data.backup.BackupValidator.validateZipStructure(entryNames)
+            } finally {
+                PhotoManager.deleteDirectoryRecursively(tempDir)
+            }
+        } catch (e: Exception) {
+            fr.eraglyn.kayoudex.data.backup.BackupValidationResult.Invalid(
+                listOf("Erreur lors de la validation : ${e.message}")
+            )
+        }
+    }
+
+    /**
+     * Supprime une liste de photos de manière sûre.
+     * Continue même si une photo ne peut pas être supprimée.
+     *
+     * @param photoUris Liste des chemins de photos à supprimer
+     */
     private fun deletePhotosSafely(photoUris: List<String>) {
         photoUris.distinct().forEach { photoUri ->
             runCatching {

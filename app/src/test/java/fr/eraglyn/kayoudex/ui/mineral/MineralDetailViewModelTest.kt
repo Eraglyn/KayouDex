@@ -41,6 +41,7 @@ class MineralDetailViewModelTest {
     private val mineralId = 1L
     private val mineral = Mineral(
         id = mineralId,
+        exportId = "uuid-min-1",
         name = "Quartz",
         familyId = 1L,
         familyName = "Silicates",
@@ -53,6 +54,7 @@ class MineralDetailViewModelTest {
 
     private val entry1 = CollectionEntry(
         id = 1L,
+        exportId = "uuid-entry-1",
         mineralId = mineralId,
         photoUri = "photo1.jpg",
         color = "Transparent",
@@ -65,6 +67,7 @@ class MineralDetailViewModelTest {
 
     private val entry2 = CollectionEntry(
         id = 2L,
+        exportId = "uuid-entry-2",
         mineralId = mineralId,
         photoUri = "photo2.jpg",
         color = "Rose",

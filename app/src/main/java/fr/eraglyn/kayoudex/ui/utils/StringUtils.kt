@@ -21,28 +21,28 @@ package fr.eraglyn.kayoudex.ui.utils
  * Exemples :
  * - "éléphant" -> "elephant"
  * - "français" -> "francais"
- * - "Château" -> "Chateau"
+ * - "Château" -> "chateau"
  *
  * @param input La chaîne à normaliser
- * @return La chaîne normalisée sans accents
+ * @return La chaîne normalisée sans accents (en minuscules)
  */
 fun normalizeString(input: String): String {
-    return input
-        .replace("é", "e", ignoreCase = true)
-        .replace("è", "e", ignoreCase = true)
-        .replace("ê", "e", ignoreCase = true)
-        .replace("ë", "e", ignoreCase = true)
-        .replace("à", "a", ignoreCase = true)
-        .replace("â", "a", ignoreCase = true)
-        .replace("ä", "a", ignoreCase = true)
-        .replace("î", "i", ignoreCase = true)
-        .replace("ï", "i", ignoreCase = true)
-        .replace("ô", "o", ignoreCase = true)
-        .replace("ö", "o", ignoreCase = true)
-        .replace("ù", "u", ignoreCase = true)
-        .replace("û", "u", ignoreCase = true)
-        .replace("ü", "u", ignoreCase = true)
-        .replace("ç", "c", ignoreCase = true)
-        .replace("œ", "oe", ignoreCase = true)
-        .replace("æ", "ae", ignoreCase = true)
+    return input.lowercase()
+        .replace("é", "e")
+        .replace("è", "e")
+        .replace("ê", "e")
+        .replace("ë", "e")
+        .replace("à", "a")
+        .replace("â", "a")
+        .replace("ä", "a")
+        .replace("î", "i")
+        .replace("ï", "i")
+        .replace("ô", "o")
+        .replace("ö", "o")
+        .replace("ù", "u")
+        .replace("û", "u")
+        .replace("ü", "u")
+        .replace("ç", "c")
+        .replace("œ", "oe")
+        .replace("æ", "ae")
 }

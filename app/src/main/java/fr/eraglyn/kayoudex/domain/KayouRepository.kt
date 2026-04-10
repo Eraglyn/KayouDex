@@ -217,4 +217,50 @@ interface KayouRepository {
      * ATTENTION : Cette action est irréversible et supprime toutes les données personnelles !
      */
     suspend fun resetDatabaseWithDefaults()
+
+    /**
+     * Exporte toutes les données de l'application dans une archive ZIP.
+     *
+     * Workflow :
+     * 1. Récupère toutes les données métier
+     * 2. Sérialise en JSON
+     * 3. Copie les photos
+     * 4. Crée une archive ZIP à l'Uri spécifié
+     *
+     * ATTENTION : Cette opération est asynchrone et peut être longue.
+     *
+     * @param uri Uri de destination du fichier ZIP (obtenu via ACTION_CREATE_DOCUMENT)
+     * @return BackupResult avec détails de l'export
+     */
+    suspend fun exportBackupToUri(uri: android.net.Uri): fr.eraglyn.kayoudex.data.backup.BackupResult
+
+    /**
+     * Restaure les données depuis une archive ZIP.
+     *
+     * Workflow sécurisé :
+     * 1. Valide complètement l'archive avant toute modification
+     * 2. Crée un répertoire temporaire pour les opérations
+     * 3. Extrait et valide les données
+     * 4. Restaure en transaction Room (tout ou rien)
+     * 5. Nettoie les fichiers temporaires
+     *
+     * ATTENTION : Cette opération remplace toutes les données locales !
+     *
+     * @param uri Uri du fichier ZIP à restaurer (obtenu via ACTION_OPEN_DOCUMENT)
+     * @return BackupResult avec détails de la restauration
+     */
+    suspend fun restoreBackupFromUri(uri: android.net.Uri): fr.eraglyn.kayoudex.data.backup.BackupResult
+
+    /**
+     * Valide une archive de sauvegarde sans la restaurer.
+     *
+     * Vérifie :
+     * - la structure du ZIP
+     * - le format du manifest
+     * - la cohérence des données
+     *
+     * @param uri Uri du fichier ZIP à valider
+     * @return BackupValidationResult
+     */
+    suspend fun validateBackupUri(uri: android.net.Uri): fr.eraglyn.kayoudex.data.backup.BackupValidationResult
 }

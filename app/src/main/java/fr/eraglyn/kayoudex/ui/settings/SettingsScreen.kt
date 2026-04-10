@@ -1,5 +1,7 @@
 package fr.eraglyn.kayoudex.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -85,6 +87,28 @@ fun SettingsScreen(
     )
 
     val uiState by viewModel.uiState.collectAsState()
+
+    // Launcher pour créer un fichier de sauvegarde
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.performExportBackup(uri)
+        } else {
+            viewModel.updateBackupMessage("Export annulé", false)
+        }
+    }
+
+    // Launcher pour sélectionner un fichier de sauvegarde à restaurer
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.performRestoreBackup(uri)
+        } else {
+            viewModel.updateBackupMessage("Restauration annulée", false)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -190,7 +214,86 @@ fun SettingsScreen(
                 }
             }
 
-            // Section Tutoriel
+            // Section Sauvegarde/Restauration
+            SettingsSection(title = "Sauvegarde et Restauration") {
+                Text(
+                    text = "Gerez vos donnees",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Exportez une copie complete de vos donnees avec les photos, " +
+                            "ou restaurez une sauvegarde anterieure.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Button(
+                    onClick = {
+                        exportLauncher.launch(fr.eraglyn.kayoudex.data.backup.BackupJsonSerializer.generateExportFileName())
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !uiState.isExportingBackup
+                ) {
+                    if (uiState.isExportingBackup) {
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .width(20.dp)
+                                .height(20.dp),
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text("Exporter mes donnees")
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = {
+                        restoreLauncher.launch(arrayOf("application/zip"))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !uiState.isRestoringBackup
+                ) {
+                    if (uiState.isRestoringBackup) {
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .width(20.dp)
+                                .height(20.dp),
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text("Restaurer une sauvegarde")
+                }
+
+                // Afficher les messages de statut
+                if (uiState.backupMessage.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (uiState.isBackupSuccess)
+                                MaterialTheme.colorScheme.primaryContainer
+                            else
+                                MaterialTheme.colorScheme.errorContainer
+                        )
+                    ) {
+                        Text(
+                            text = uiState.backupMessage,
+                            modifier = Modifier.padding(12.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (uiState.isBackupSuccess)
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            else
+                                MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
             SettingsSection(title = "Tutoriel") {
                 Text(
                     text = "Revoir le tutoriel de l'application",

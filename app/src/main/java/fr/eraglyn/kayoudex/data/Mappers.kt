@@ -62,6 +62,7 @@ import fr.eraglyn.kayoudex.domain.Mineral
  */
 fun FamilyEntity.toDomain(): Family = Family(
     id = id,
+    exportId = exportId,
     name = name
 )
 
@@ -76,6 +77,7 @@ fun FamilyEntity.toDomain(): Family = Family(
  */
 fun MineralEntity.toDomain(familyName: String): Mineral = Mineral(
     id = id,
+    exportId = exportId,
     name = name,
     familyId = familyId,
     familyName = familyName,
@@ -95,6 +97,7 @@ fun MineralEntity.toDomain(familyName: String): Mineral = Mineral(
  */
 fun Mineral.toEntity(): MineralEntity = MineralEntity(
     id = id,
+    exportId = exportId,
     name = name,
     familyId = familyId,
     crystalSystem = crystalSystem,
@@ -113,6 +116,7 @@ fun Mineral.toEntity(): MineralEntity = MineralEntity(
  */
 fun EntryEntity.toDomain(): CollectionEntry = CollectionEntry(
     id = id,
+    exportId = exportId,
     mineralId = mineralId,
     photoUri = photoUri,
     color = color,
@@ -132,6 +136,7 @@ fun EntryEntity.toDomain(): CollectionEntry = CollectionEntry(
  */
 fun CollectionEntry.toEntity(): EntryEntity = EntryEntity(
     id = id,
+    exportId = exportId,
     mineralId = mineralId,
     photoUri = photoUri,
     color = color,

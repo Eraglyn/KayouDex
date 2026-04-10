@@ -75,6 +75,7 @@ import androidx.room.PrimaryKey
  * Entité représentant une famille de minéraux.
  *
  * @property id Identifiant unique auto-généré
+ * @property exportId Identifiant stable UUID pour sauvegarde/restauration
  * @property name Nom de la famille (unique, insensible à la casse)
  */
 @Entity(
@@ -83,6 +84,7 @@ import androidx.room.PrimaryKey
 )
 data class FamilyEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "export_id") val exportId: String = java.util.UUID.randomUUID().toString(),
     @ColumnInfo(name = "name", collate = ColumnInfo.NOCASE) val name: String
 )
 
@@ -90,6 +92,7 @@ data class FamilyEntity(
  * Entité représentant un type de minéral.
  *
  * @property id Identifiant unique auto-généré
+ * @property exportId Identifiant stable UUID pour sauvegarde/restauration
  * @property name Nom du minéral (unique, insensible à la casse)
  * @property familyId Clé étrangère vers la famille du minéral
  * @property crystalSystem Système cristallin (ex: "Hexagonal", "Cubique")
@@ -115,6 +118,7 @@ data class FamilyEntity(
 )
 data class MineralEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "export_id") val exportId: String = java.util.UUID.randomUUID().toString(),
     @ColumnInfo(name = "name", collate = ColumnInfo.NOCASE) val name: String,
     @ColumnInfo(name = "family_id") val familyId: Long,
     @ColumnInfo(name = "crystal_system") val crystalSystem: String,
@@ -130,6 +134,7 @@ data class MineralEntity(
  * Chaque entrée correspond à un exemplaire physique d'un minéral dans la collection.
  *
  * @property id Identifiant unique auto-généré
+ * @property exportId Identifiant stable UUID pour sauvegarde/restauration
  * @property mineralId Clé étrangère vers le type de minéral
  * @property photoUri Chemin URI vers la photo du spécimen (optionnel)
  * @property color Couleur du spécimen (optionnel)
@@ -152,6 +157,7 @@ data class MineralEntity(
 )
 data class EntryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "export_id") val exportId: String = java.util.UUID.randomUUID().toString(),
     @ColumnInfo(name = "mineral_id") val mineralId: Long,
     @ColumnInfo(name = "photo_uri") val photoUri: String? = null,
     val color: String? = null,

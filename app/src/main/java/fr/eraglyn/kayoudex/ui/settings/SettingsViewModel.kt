@@ -181,6 +181,109 @@ class SettingsViewModel(
     fun hideResetConfirmation() {
         _uiState.value = _uiState.value.copy(showResetConfirmation = false)
     }
+
+    /**
+     * Met à jour le message de statut du backup.
+     *
+     * @param message Message à afficher
+     * @param success true si l'opération a réussi, false sinon
+     */
+    fun updateBackupMessage(message: String, success: Boolean) {
+        _uiState.value = _uiState.value.copy(
+            backupMessage = message,
+            isBackupSuccess = success,
+            isExportingBackup = false,
+            isRestoringBackup = false
+        )
+    }
+
+    /**
+     * Effectue l'export du backup vers l'Uri spécifié.
+     *
+     * @param uri Uri de destination du fichier ZIP
+     */
+    fun performExportBackup(uri: android.net.Uri) {
+        viewModelScope.launch {
+            try {
+                _uiState.value = _uiState.value.copy(isExportingBackup = true)
+                val result = repository.exportBackupToUri(uri)
+
+                val message = when (result) {
+                    is fr.eraglyn.kayoudex.data.backup.BackupResult.Success -> {
+                        "Export réussi : ${result.familiesCount} familles, " +
+                                "${result.mineralsCount} minéraux, " +
+                                "${result.entriesCount} entrées, " +
+                                "${result.photosCount} photos"
+                    }
+                    is fr.eraglyn.kayoudex.data.backup.BackupResult.Failure -> {
+                        "Erreur lors de l'export : ${result.error}"
+                    }
+                    is fr.eraglyn.kayoudex.data.backup.BackupResult.ValidationError -> {
+                        "Erreur de validation : ${result.error}"
+                    }
+                }
+
+                _uiState.value = _uiState.value.copy(
+                    isExportingBackup = false,
+                    backupMessage = message,
+                    isBackupSuccess = result is fr.eraglyn.kayoudex.data.backup.BackupResult.Success
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isExportingBackup = false,
+                    backupMessage = "Erreur : ${e.message}",
+                    isBackupSuccess = false
+                )
+            }
+        }
+    }
+
+    /**
+     * Effectue la restauration du backup depuis l'Uri spécifié.
+     *
+     * @param uri Uri du fichier ZIP à restaurer
+     */
+    fun performRestoreBackup(uri: android.net.Uri) {
+        viewModelScope.launch {
+            try {
+                _uiState.value = _uiState.value.copy(isRestoringBackup = true)
+                val result = repository.restoreBackupFromUri(uri)
+
+                val message = when (result) {
+                    is fr.eraglyn.kayoudex.data.backup.BackupResult.Success -> {
+                        "Restauration réussie : ${result.familiesCount} familles, " +
+                                "${result.mineralsCount} minéraux, " +
+                                "${result.entriesCount} entrées, " +
+                                "${result.photosCount} photos"
+                    }
+                    is fr.eraglyn.kayoudex.data.backup.BackupResult.Failure -> {
+                        "Erreur lors de la restauration : ${result.error}"
+                    }
+                    is fr.eraglyn.kayoudex.data.backup.BackupResult.ValidationError -> {
+                        "Erreur de validation : ${result.error}\n" +
+                                result.details.joinToString("\n")
+                    }
+                }
+
+                _uiState.value = _uiState.value.copy(
+                    isRestoringBackup = false,
+                    backupMessage = message,
+                    isBackupSuccess = result is fr.eraglyn.kayoudex.data.backup.BackupResult.Success
+                )
+
+                // Recharger les statistiques si la restauration a réussi
+                if (result is fr.eraglyn.kayoudex.data.backup.BackupResult.Success) {
+                    loadStatistics()
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isRestoringBackup = false,
+                    backupMessage = "Erreur : ${e.message}",
+                    isBackupSuccess = false
+                )
+            }
+        }
+    }
 }
 
 /**
@@ -195,6 +298,10 @@ class SettingsViewModel(
  * @property isResetting Indique si une réinitialisation est en cours
  * @property showClearConfirmation Affiche la boîte de dialogue de confirmation de vidage
  * @property showResetConfirmation Affiche la boîte de dialogue de confirmation de réinitialisation
+ * @property isExportingBackup Indique si un export de backup est en cours
+ * @property isRestoringBackup Indique si une restauration de backup est en cours
+ * @property backupMessage Message de statut pour les opérations de backup/restore
+ * @property isBackupSuccess true si le dernier backup/restore a réussi, false sinon
  */
 data class SettingsUiState(
     val photoQuality: Int = SettingsDataStore.QUALITY_DEFAULT,
@@ -205,7 +312,11 @@ data class SettingsUiState(
     val isClearing: Boolean = false,
     val isResetting: Boolean = false,
     val showClearConfirmation: Boolean = false,
-    val showResetConfirmation: Boolean = false
+    val showResetConfirmation: Boolean = false,
+    val isExportingBackup: Boolean = false,
+    val isRestoringBackup: Boolean = false,
+    val backupMessage: String = "",
+    val isBackupSuccess: Boolean = false
 )
 
 /**

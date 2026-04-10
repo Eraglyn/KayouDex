@@ -20,7 +20,7 @@ class MappersTest {
 
     @Test
     fun `FamilyEntity to Domain should map correctly`() {
-        val entity = FamilyEntity(id = 1, name = "Silicates")
+        val entity = FamilyEntity(id = 1, exportId = "uuid-family-1", name = "Silicates")
         val domain = entity.toDomain()
 
         assertEquals(1, domain.id)
@@ -31,6 +31,7 @@ class MappersTest {
     fun `MineralEntity to Domain should map correctly`() {
         val entity = MineralEntity(
             id = 1,
+            exportId = "uuid-mineral-1",
             name = "Quartz",
             familyId = 1,
             crystalSystem = "Trigonal",
@@ -56,6 +57,7 @@ class MappersTest {
     fun `MineralEntity to Domain should handle null values`() {
         val entity = MineralEntity(
             id = 1,
+            exportId = "uuid-mineral-1",
             name = "Quartz",
             familyId = 1,
             crystalSystem = "Trigonal",
@@ -76,6 +78,7 @@ class MappersTest {
     fun `Mineral to Entity should map correctly`() {
         val domain = Mineral(
             id = 1,
+            exportId = "uuid-test-min",
             name = "Quartz",
             familyId = 1,
             familyName = "Silicates",
@@ -101,6 +104,7 @@ class MappersTest {
     fun `EntryEntity to Domain should map correctly for RAW state`() {
         val entity = EntryEntity(
             id = 1,
+            exportId = "uuid-entry-1",
             mineralId = 10,
             photoUri = "photo.jpg",
             color = "Transparent",
@@ -127,6 +131,7 @@ class MappersTest {
     fun `EntryEntity to Domain should map correctly for CUT state`() {
         val entity = EntryEntity(
             id = 2,
+            exportId = "uuid-entry-2",
             mineralId = 10,
             photoUri = "photo2.jpg",
             color = "Rose",
@@ -148,6 +153,7 @@ class MappersTest {
     fun `CollectionEntry to Entity should map correctly for RAW state`() {
         val domain = CollectionEntry(
             id = 1,
+            exportId = "uuid-entry-1",
             mineralId = 10,
             photoUri = "photo.jpg",
             color = "Transparent",
@@ -174,6 +180,7 @@ class MappersTest {
     fun `CollectionEntry to Entity should map correctly for CUT state`() {
         val domain = CollectionEntry(
             id = 2,
+            exportId = "uuid-entry-2",
             mineralId = 10,
             photoUri = "photo2.jpg",
             color = "Rose",
@@ -193,8 +200,8 @@ class MappersTest {
 
     @Test
     fun `bidirectional conversion should preserve data for Family`() {
-        val original = Family(id = 42, name = "Test Family")
-        val entity = FamilyEntity(id = original.id, name = original.name)
+        val original = Family(id = 42, exportId = "uuid-test-fam", name = "Test Family")
+        val entity = FamilyEntity(id = original.id, exportId = original.exportId, name = original.name)
         val converted = entity.toDomain()
 
         assertEquals(original, converted)
@@ -204,6 +211,7 @@ class MappersTest {
     fun `bidirectional conversion should preserve data for Mineral`() {
         val original = Mineral(
             id = 42,
+            exportId = "uuid-test-mineral",
             name = "Test Mineral",
             familyId = 1,
             familyName = "Test Family",
@@ -223,6 +231,7 @@ class MappersTest {
     fun `bidirectional conversion should preserve data for CollectionEntry`() {
         val original = CollectionEntry(
             id = 42,
+            exportId = "uuid-test-entry",
             mineralId = 10,
             photoUri = "test.jpg",
             color = "Test Color",
@@ -242,6 +251,7 @@ class MappersTest {
     fun `EntryEntity should handle null photo URI`() {
         val entity = EntryEntity(
             id = 1,
+            exportId = "uuid-entry-1",
             mineralId = 10,
             photoUri = null,
             color = "Test",
@@ -260,6 +270,7 @@ class MappersTest {
     fun `EntryEntity should handle null color`() {
         val entity = EntryEntity(
             id = 1,
+            exportId = "uuid-entry-1",
             mineralId = 10,
             photoUri = "test.jpg",
             color = null,
@@ -278,6 +289,7 @@ class MappersTest {
     fun `EntryEntity should handle null provenance`() {
         val entity = EntryEntity(
             id = 1,
+            exportId = "uuid-entry-1",
             mineralId = 10,
             photoUri = "test.jpg",
             color = "Test",
@@ -296,6 +308,7 @@ class MappersTest {
     fun `EntryEntity should handle null description`() {
         val entity = EntryEntity(
             id = 1,
+            exportId = "uuid-entry-1",
             mineralId = 10,
             photoUri = "test.jpg",
             color = "Test",
